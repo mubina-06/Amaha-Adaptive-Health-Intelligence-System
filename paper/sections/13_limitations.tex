@@ -1,0 +1,96 @@
+% ============================================================
+%  Section: Limitations and Future Work
+% ============================================================
+\section{Limitations}
+\label{sec:limitations}
+
+\subsection{System Limitations}
+
+\begin{enumerate}[label=\textbf{L\arabic*}.]
+  \item \textbf{Heuristic information gain.}  The acquisition objective uses a
+  heuristic proxy for information gain rather than a theoretically grounded
+  Bayesian computation.  The proxy does not account for correlations between
+  modalities and uses manually assigned priority weights.  Its optimality
+  relative to the true information-gain objective is not proved.
+
+  \item \textbf{No trained machine learning model.}  The current
+  implementation contains no trained predictive model.  Assessments are
+  summaries of collected data, not probabilistic predictions.  Phrases like
+  ``assessment outcome'' refer to data-collection status (ASSESS / ACQUIRE /
+  ABSTAIN), not clinical classifications.
+
+  \item \textbf{Heuristic uncertainty measure.}  The uncertainty score $U_t$
+  captures data incompleteness and quality; it does not quantify epistemic or
+  aleatoric uncertainty in a Bayesian sense.  It is not calibrated against
+  outcome probabilities.
+
+  \item \textbf{Synthetic evaluation only.}  All quantitative evaluation is
+  conducted on synthetically generated cases.  Synthetic data does not capture
+  real physiological distributions, comorbidities, or reporting patterns.
+  Findings cannot be generalised to real clinical populations.
+
+  \item \textbf{No human-subject validation.}  No study involving real
+  patients or health workers has been conducted.  User experience, usability,
+  and clinical utility are not assessed.
+
+  \item \textbf{No real wearable integration.}  The Android Health Connect
+  read path is scaffolded but not tested on real wearable hardware.  Sensor
+  accuracy, Bluetooth pairing, and device compatibility have not been
+  evaluated.
+
+  \item \textbf{Safety rules not clinically reviewed.}  No default safety
+  rules are configured.  Any rules enabled by an administrator carry a
+  disclaimer that they are not clinically validated.
+
+  \item \textbf{No authentication hardening.}  JWT authentication is
+  implemented but not independently security-audited.  HTTPS is planned but
+  not deployed.  The system must not be exposed publicly or used with real
+  patient data.
+
+  \item \textbf{SQLite scalability.}  SQLite is suitable for single-node
+  research prototyping but would not support multi-node deployment or
+  concurrent write loads.
+
+  \item \textbf{Personalised baseline requirement.}  At least 10 prior
+  observations per modality per patient are required before personalised
+  $z$-scores are reported.  New patients receive population-level context
+  only.
+
+  \item \textbf{Environmental integration limited.}  Weather data is retrieved
+  for a single registered location; real-time GPS-based location is not used,
+  and the relationship between environmental variables and health outcomes is
+  not modelled.
+\end{enumerate}
+
+\subsection{Not a Clinical Device}
+
+\textbf{The proposed system is a research prototype for health-information
+organisation and monitoring.  It has not been established as a clinically
+validated medical device and must not be used as a substitute for professional
+diagnosis, treatment, or emergency care.}
+
+\subsection{Future Work}
+
+\noindent The following directions are identified for subsequent research stages
+(also summarised in \cref{tab:limitations_fw}):
+
+\begin{enumerate}[label=\textbf{F\arabic*}.]
+  \item Replace the heuristic acquisition proxy with a Bayesian information-gain
+  computation using a lightweight probabilistic outcome model trained on a
+  labelled dataset.
+  \item Conduct a human-subject usability study with community health workers
+  in a rural deployment context.
+  \item Evaluate real wearable hardware integration via Android Health Connect.
+  \item Obtain IRB/ethics approval and collect a de-identified observational
+  dataset to validate the personalised baseline model.
+  \item Implement offline-first synchronisation on the Android client.
+  \item Replace SQLite with PostgreSQL for multi-user deployment.
+  \item Add HTTPS, rate limiting, audit logging, and consent workflow for a
+  research pilot.
+  \item Calibrate uncertainty thresholds $(\tau_1, \tau_2)$ on a held-out
+  real-world dataset.
+  \item Extend the safety rule engine to multi-field composite rules
+  (e.g., concurrent tachycardia and low SpO\textsubscript{2}).
+  \item Evaluate federated learning approaches for personalised model training
+  without centralising patient data.
+\end{enumerate}

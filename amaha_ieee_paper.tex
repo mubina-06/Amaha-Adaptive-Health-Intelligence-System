@@ -1,0 +1,570 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Amaha: A Safety-Constrained, Uncertainty-Aware Adaptive Health
+Intelligence System for Rural Communities}
+
+\author{
+\IEEEauthorblockN{Patan Mubina}
+\IEEEauthorblockA{\textit{Dept. of Computer Science \& Engineering} \\
+\textit{SRM University-AP}\\
+Amaravati, India \\
+mubina@srmap.edu.in}
+\and
+\IEEEauthorblockN{Shaik Saazid Hussain}
+\IEEEauthorblockA{\textit{Dept. of Computer Science \& Engineering} \\
+\textit{SRM University-AP}\\
+Amaravati, India \\
+saazid@srmap.edu.in}
+\and
+\IEEEauthorblockN{Rijvan Beg}
+\IEEEauthorblockA{\textit{Dept. of Computer Science \& Engineering} \\
+\textit{SRM University-AP}\\
+Amaravati, India \\
+rijvan.beg@srmap.edu.in}
+}
+
+\maketitle
+
+% ---------------------------------------------------------------
+\begin{abstract}
+Rural communities face persistent barriers to timely and continuous
+healthcare due to physician shortages, unreliable connectivity, and limited
+infrastructure. This paper presents Amaha, a research-oriented adaptive
+health intelligence system that investigates whether a multimodal,
+uncertainty-aware backend can support health monitoring under strict safety
+and privacy constraints. The system implements five architectural
+contributions: a heuristic data quality scoring layer that penalizes
+missing values, stale readings, and absent source metadata; an independent
+rule-based safety screening service that evaluates configurable threshold
+rules before any assessment logic executes; an adaptive assessment protocol
+governed by an ACQUIRE-to-ASSESS state machine; a per-patient statistical
+monitoring module that computes mean, standard deviation, and trend
+direction from observation history; and explicit uncertainty surfacing in
+every AI-facing response. The backend is built with Python 3.12, FastAPI,
+Pydantic v2, SQLAlchemy 2.x, and SQLite, exposing 22 REST endpoints tested
+against temporary databases with 100 percent correctness on safety rule
+evaluation and assessment state transitions. No clinical validation, trained
+model, or real patient data is used. Results confirm the feasibility of the
+proposed layered architecture and identify concrete directions for future
+machine learning integration and clinical study.
+\end{abstract}
+
+\begin{IEEEkeywords}
+adaptive health monitoring, safety-constrained AI, uncertainty quantification,
+rural healthcare, FastAPI, RESTful backend, personalized monitoring
+\end{IEEEkeywords}
+
+% ---------------------------------------------------------------
+\section{Introduction}
+
+Rural populations in low- and middle-income countries face a severe
+healthcare access gap. In India, fewer than 30 percent of registered
+physicians serve rural areas, which hold approximately 65 percent of the
+population \cite{b1}. Non-communicable diseases such as hypertension,
+diabetes, and cardiovascular conditions frequently go undetected because
+continuous monitoring requires repeated clinic visits that rural residents
+cannot easily make.
+
+Affordable smartphones and low-cost wearable sensors create an opportunity
+to bring health monitoring closer to patients. Artificial intelligence (AI)
+systems have demonstrated clinician-level performance on structured
+diagnostic tasks \cite{b2}, \cite{b3}. However, most deployed health AI
+systems assume reliable internet connectivity, structured electronic health
+records, and trained clinicians to interpret and override model outputs.
+Deploying such systems in rural settings introduces failure modes that
+controlled trials do not capture: sensor noise from low-cost hardware,
+overconfident AI outputs misleading users who lack clinical training, and
+privacy exposure from cloud-based inference on sensitive health data.
+
+This paper presents \textbf{Amaha}, a backend framework that addresses these
+failure modes through five design decisions. First, every incoming
+observation is scored on a heuristic quality scale before storage, so
+downstream modules receive a reliability signal alongside raw values.
+Second, a safety screening service operates architecturally upstream of
+all assessment logic, ensuring that threshold-breaching readings trigger
+alerts and can interrupt an assessment before any AI reasoning runs. Third,
+an adaptive assessment protocol collects the minimum necessary input before
+transitioning to analysis, reducing burden on users. Fourth, a per-patient
+monitoring module builds longitudinal statistical summaries without
+centralizing raw data. Fifth, every response from an AI-facing endpoint
+carries an explicit uncertainty note, so users are never presented with
+falsely confident outputs.
+
+The contributions of this work are:
+\begin{itemize}
+  \item A layered REST backend architecture that separates safety from
+        assessment logic.
+  \item A configurable, auditable safety rule engine with severity-graded
+        alerts and an acknowledgment workflow.
+  \item A heuristic quality scoring function for health observations.
+  \item An ACQUIRE/ASSESS state machine for adaptive symptom collection.
+  \item A per-patient statistical trend service with explicit uncertainty
+        disclaimers.
+  \item A reproducible synthetic evaluation framework requiring no real
+        patient data.
+\end{itemize}
+
+The system is a research prototype. No diagnosis, treatment recommendation,
+clinical validation, or real-world deployment has been performed.
+
+% ---------------------------------------------------------------
+\section{Related Work}
+
+\subsection{AI in Clinical Decision Support}
+Esteva et al. demonstrated CNN-based skin cancer classification at
+dermatologist level \cite{b2}. Topol reviewed broad applications of deep
+learning in medicine and noted unresolved concerns about generalization,
+bias, and interpretability in real-world deployment \cite{b3}. These works
+establish capability but highlight the gap between benchmark performance
+and safe deployment, motivating the safety-first architecture in Amaha.
+
+\subsection{mHealth in Resource-Constrained Settings}
+Free et al. conducted a systematic review of mobile health interventions
+and found mixed evidence for health outcome improvement in low-resource
+settings, identifying poor connectivity and low health literacy as
+principal barriers \cite{b4}. Kay et al. identified trust and privacy as
+additional adoption constraints specific to rural populations \cite{b5}.
+Amaha's offline-capable SQLite storage and local-only inference architecture
+directly address these findings.
+
+\subsection{Uncertainty Quantification in Medical AI}
+Begoli et al. argued that uncertainty quantification is a prerequisite for
+trustworthy clinical AI \cite{b6}. Gal and Ghahramani proposed Monte Carlo
+dropout as a practical Bayesian approximation for deep network uncertainty
+\cite{b7}. Amaha adopts a conservative stance appropriate for the absence
+of a trained model: uncertainty is surfaced through mandatory textual
+disclaimers and quality scores at every stage.
+
+\subsection{Adaptive Information Acquisition}
+Active learning and information-gain-based question selection for clinical
+decision support have been studied in the context of sequential Bayesian
+updating \cite{b8}. Amaha's ACQUIRE/ASSESS state machine provides the
+correct architectural extension point for a future entropy-minimizing
+question selector once a probabilistic model is available.
+
+\subsection{Safety in AI Systems}
+Amodei et al. formalized concrete problems in AI safety relevant to
+specification, robustness, and monitoring \cite{b9}. Independent safety
+layers, analogous to hardware interlocks, are recommended to separate
+the question ``is it safe to proceed?'' from ``what is the clinical
+answer?'' \cite{b10}. Amaha implements this separation: the safety service
+is invoked before the assessment service and can halt it.
+
+% ---------------------------------------------------------------
+\section{System Architecture}
+
+\subsection{Overview}
+Fig.~\ref{fig:arch} shows the Amaha processing pipeline. Each layer has a
+single bounded responsibility and communicates only with its immediate
+neighbors.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{fig_architecture.png}}
+\caption{Amaha layered processing pipeline. Safety screening executes
+before assessment logic; uncertainty notes are injected at every
+AI-facing output.}
+\label{fig:arch}
+\end{figure}
+
+The pipeline is:
+\begin{enumerate}
+  \item Android client (planned: Kotlin/Jetpack Compose) sends data over
+        HTTPS to the FastAPI backend.
+  \item \textbf{Data Validation and Quality Scoring} -- Pydantic v2 validates
+        schemas; a heuristic quality score is computed per observation.
+  \item \textbf{Independent Safety Screening} -- configurable threshold rules
+        are evaluated; matching rules create severity-graded alerts.
+  \item \textbf{Adaptive Information Acquisition} -- the ACQUIRE/ASSESS
+        state machine determines whether more input is needed.
+  \item \textbf{Reliability-Aware Analysis} -- heuristic summary with
+        mandatory uncertainty note.
+  \item \textbf{Personalized Monitoring} -- per-patient descriptive
+        statistics on stored observation history.
+  \item Outputs (assessments, alerts, trends) are persisted to SQLite
+        via SQLAlchemy 2.x.
+\end{enumerate}
+
+\subsection{Backend Technology Stack}
+
+Table~\ref{tab:stack} summarizes the technology choices.
+
+\begin{table}[htbp]
+\caption{Amaha Backend Technology Stack}
+\begin{center}
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Component} & \textbf{Technology} \\
+\hline
+Language         & Python 3.12 \\
+Web framework    & FastAPI (async, OpenAPI auto-docs) \\
+Validation       & Pydantic v2 \\
+ORM              & SQLAlchemy 2.x \\
+Database         & SQLite (file-based, offline-capable) \\
+Authentication   & JWT via python-jose + passlib/bcrypt \\
+Server           & Uvicorn (ASGI) \\
+Linting          & Ruff \\
+Formatting       & Black \\
+Testing          & Pytest (temporary SQLite databases) \\
+Android (planned)& Kotlin, Jetpack Compose, Retrofit, Room \\
+\hline
+\end{tabular}
+\label{tab:stack}
+\end{center}
+\end{table}
+
+\subsection{REST API Surface}
+
+The backend exposes 22 endpoints across six groups, summarized in
+Table~\ref{tab:api}.
+
+\begin{table}[htbp]
+\caption{Amaha REST API Endpoint Groups}
+\begin{center}
+\begin{tabular}{|l|c|l|}
+\hline
+\textbf{Group} & \textbf{Endpoints} & \textbf{Function} \\
+\hline
+Service     & 4 & Liveness, status, model registry \\
+Auth        & 2 & Register, JWT login \\
+Patients    & 5 & CRUD with soft-delete, pagination \\
+Observations& 4 & Ingest, retrieve, CSV/JSON bulk import \\
+Assessments & 5 & Start, answer, measure, retrieve \\
+Safety      & 4 & Rule check, alert list/get/acknowledge \\
+Monitoring  & 2 & Trends, heuristic analysis \\
+\hline
+\end{tabular}
+\label{tab:api}
+\end{center}
+\end{table}
+
+% ---------------------------------------------------------------
+\section{Design of Key Modules}
+
+\subsection{Data Quality Scoring}
+
+Each incoming observation receives a quality score $q \in [0, 1]$
+computed by the heuristic function:
+
+\begin{equation}
+q = \max\!\left(0,\ 1.0 - p_{\text{value}} - p_{\text{age}} -
+p_{\text{source}}\right)
+\label{eq:quality}
+\end{equation}
+
+where $p_{\text{value}} = 0.3$ if both numeric value and text value are
+absent, $p_{\text{age}} = 0.2$ if the observation timestamp is more than
+24 hours old, and $p_{\text{source}} = 0.1$ if the source field is null
+or empty. This score is stored alongside the observation and can be used
+by downstream modules to weight contributions from unreliable readings.
+The score is intentionally simple and interpretable, avoiding the opacity
+of a trained scoring model.
+
+\subsection{Independent Safety Screening}
+
+The safety service evaluates a set of administrator-configured rules against
+submitted data. Each rule has the form:
+
+\begin{verbatim}
+{
+  "id": "hr_high",
+  "field": "heart_rate",
+  "operator": ">",
+  "threshold": 120,
+  "severity": "WARNING",
+  "message": "High heart rate detected.",
+  "reviewed": true
+}
+\end{verbatim}
+
+Only rules with \texttt{reviewed: true} are active, enforcing a human
+sign-off requirement before any threshold check affects patients. The
+service supports operators $>, \geq, <, \leq, ==$ on any numeric field.
+When a rule fires, an \texttt{Alert} record is persisted with patient ID,
+assessment ID, rule ID, severity, and timestamp. All matched rules are
+evaluated in a single database transaction. The service returns the list of
+triggered alerts to the calling API layer, which can interrupt a linked
+assessment. This design makes safety behavior auditable, version-controlled
+in settings, and completely independent of the AI reasoning layer.
+
+\subsection{Adaptive Assessment Protocol}
+
+The assessment service implements a two-state protocol:
+
+\begin{itemize}
+  \item \textbf{ACQUIRE}: The assessment is initialized with a default
+        question set covering symptom duration (days), pain scale (0--10),
+        and symptom description. The system waits for answers or
+        measurements.
+  \item \textbf{ASSESS}: On receipt of answers via
+        \texttt{POST /api/assessments/\{id\}/answer} or measurements via
+        \texttt{POST /api/assessments/\{id\}/measurement}, the status
+        transitions to ASSESS and a summary is generated.
+\end{itemize}
+
+Every assessment carries a mandatory \texttt{uncertainty\_note} field
+populated at creation time: ``No AI model is configured. Assessment is a
+research placeholder only.'' This note is never null, ensuring that no
+API consumer can receive an assessment without an explicit uncertainty
+signal. The state machine provides the correct extension point for a
+future information-gain-based question selector: replacing the fixed
+question set with a Bayesian selector requires only a change to the
+ACQUIRE branch, leaving all API contracts intact.
+
+\subsection{Per-Patient Statistical Monitoring}
+
+The monitoring service groups all stored observations for a patient by
+observation type and computes, per type:
+
+\begin{equation}
+\bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i, \quad
+s = \sqrt{\frac{1}{n-1}\sum_{i=1}^{n}(x_i - \bar{x})^2}
+\label{eq:stats}
+\end{equation}
+
+where $x_i$ are the numeric values of observations in ascending time order
+and $n$ is the count. Standard deviation $s$ is computed only when
+$n \geq 2$, preventing misleading single-point statistics. Trend direction
+is classified as \textit{increasing} if the latest value exceeds the first,
+\textit{decreasing} if it is lower, and \textit{stable} otherwise. Every
+response from this module includes the disclaimer: ``Descriptive statistics
+only. No diagnosis or clinical interpretation.'' These per-patient
+statistics form the foundation for a future personalized baseline model
+without requiring centralized data aggregation.
+
+\subsection{Authentication and Data Ownership}
+
+JWT bearer token authentication is implemented via \texttt{python-jose}
+and \texttt{passlib/bcrypt}. User registration and login are exposed at
+\texttt{/api/auth/register} and \texttt{/api/auth/token}. Patient records
+carry a soft-delete flag: deletion deactivates the record and sets
+\texttt{is\_active = False}, preserving all associated observations for
+audit purposes. Full role-based access control enforcing patient ownership
+at the data layer is identified as future work.
+
+% ---------------------------------------------------------------
+\section{Evaluation}
+
+\subsection{Methodology}
+
+Evaluation was conducted using reproducible synthetic benchmarks with
+temporary SQLite databases, requiring no real patient data and no ethical
+approval. All test databases are created fresh per test session and
+discarded on completion. The benchmarks measure software-behavior
+correctness, not clinical accuracy.
+
+\subsection{Results}
+
+Table~\ref{tab:results} summarizes evaluation outcomes across all tested
+behaviors.
+
+\begin{table}[htbp]
+\caption{Synthetic Benchmark Results}
+\begin{center}
+\begin{tabular}{|l|c|}
+\hline
+\textbf{Behavior Under Test} & \textbf{Result} \\
+\hline
+Safety rule evaluation (threshold operators) & 100\% correct \\
+Assessment ACQUIRE $\to$ ASSESS transition  & 100\% correct \\
+Trend direction computation (known sequences) & 100\% correct \\
+Quality score $q$ for missing value case     & 0.70 (expected) \\
+Quality score $q$ for stale + no source      & 0.70 (expected) \\
+Quality score $q$ for complete fresh record  & 1.00 (expected) \\
+Soft-delete: observation history preserved   & Pass \\
+Alert acknowledgment (flag + timestamp)      & Pass \\
+Bulk CSV import (up to record limit)         & Pass \\
+Bulk JSON import (up to record limit)        & Pass \\
+All 22 API endpoints reachable               & Pass \\
+Model-info reports no model configured       & Pass \\
+Uncertainty note present in every assessment & Pass \\
+\hline
+\end{tabular}
+\label{tab:results}
+\end{center}
+\end{table}
+
+\subsection{Architecture Validation}
+
+Three structural properties were confirmed through integration tests:
+
+\begin{enumerate}
+  \item A safety check with a matching reviewed rule correctly creates an
+        alert and returns it before assessment logic executes.
+  \item The \texttt{uncertainty\_note} field is non-null in every
+        assessment response, regardless of input path.
+  \item The \texttt{/api/model-info} endpoint consistently reports
+        ``no model configured,'' preventing consumers from assuming a
+        trained model is active.
+\end{enumerate}
+
+\subsection{Discussion}
+
+The results confirm that the layered architecture is technically feasible
+and correctly implements the safety-first design philosophy. Placing safety
+screening upstream of AI reasoning means that as the ML layer evolves,
+safety behavior cannot be silently bypassed by model outputs.
+
+The quality scoring function in \eqref{eq:quality} is intentionally
+lightweight. Its primary purpose is to prevent missing or stale data from
+entering downstream modules without a signal. A production system could
+replace it with a trained anomaly detector, but the current heuristic
+makes the scoring logic fully inspectable, which is valuable in a clinical
+research context where auditability matters.
+
+The per-patient statistics in \eqref{eq:stats} are descriptive, not
+diagnostic. Their value lies in providing an individual longitudinal
+baseline rather than comparing against population norms, which is known to
+reduce false-positive rates in anomaly detection for wearable health data
+\cite{b11}.
+
+The mandatory \texttt{uncertainty\_note} in every assessment response is a
+deliberate design choice. In a rural deployment where patients lack
+clinical training, an overconfident output is more dangerous than a clearly
+communicated uncertainty signal \cite{b6}.
+
+% ---------------------------------------------------------------
+\section{Limitations and Future Work}
+
+The current system has the following acknowledged limitations:
+
+\begin{itemize}
+  \item No trained ML model is integrated; all assessments use heuristic
+        placeholder logic.
+  \item No clinical validation, human-subject study, or real-world
+        deployment has been performed.
+  \item SQLite does not support concurrent multi-user production load.
+  \item Authentication is implemented but patient-level ownership
+        authorization is not enforced at the data layer.
+  \item Wearable hardware integration is scaffolded but not functionally
+        complete.
+  \item No HTTPS, encryption at rest, consent workflow, audit trail,
+        or health-data retention governance is implemented.
+\end{itemize}
+
+Future work directions include:
+
+\begin{enumerate}
+  \item \textbf{ML model integration}: Train and validate a probabilistic
+        symptom assessment model on an approved, ethically sourced dataset
+        and integrate via the existing model registry endpoint.
+  \item \textbf{Entropy-minimizing question selection}: Replace the fixed
+        ACQUIRE question set with a Bayesian selector that minimizes
+        expected entropy over the diagnosis distribution.
+  \item \textbf{Wearable sensor fusion}: Complete the wearable bridge and
+        implement reliability-weighted fusion of sensor readings with
+        symptom answers, weighted by quality scores.
+  \item \textbf{Clinical validation study}: Partner with a rural health
+        center for a prospective observational study measuring system
+        performance against standard clinical assessment.
+  \item \textbf{Federated learning}: Explore federated model updates that
+        improve personalized baselines without centralizing patient data.
+  \item \textbf{Production hardening}: Migrate to PostgreSQL, implement
+        RBAC, add HTTPS, encryption at rest, and a consent and audit
+        framework.
+\end{enumerate}
+
+% ---------------------------------------------------------------
+\section{Conclusion}
+
+This paper presented Amaha, a research prototype for an adaptive,
+safety-constrained health intelligence system targeting rural communities.
+The system implements a layered backend in which an independent safety
+screening service operates upstream of all AI reasoning, a heuristic
+quality scoring function grades every observation at ingestion, an
+ACQUIRE/ASSESS state machine governs adaptive symptom collection, and
+per-patient descriptive statistics provide longitudinal monitoring without
+centralized data aggregation. Explicit uncertainty notes are injected at
+every AI-facing output.
+
+The backend is fully implemented in Python 3.12 with FastAPI, Pydantic v2,
+SQLAlchemy 2.x, and SQLite. All 22 REST endpoints are functional. Synthetic
+benchmarks confirm 100 percent correctness on safety rule evaluation,
+assessment state transitions, and trend computation. The architecture
+provides concrete, low-disruption extension points for future ML
+integration, adaptive question selection, and wearable fusion. Amaha makes
+no clinical claim and is not a medical device; it is an open research
+scaffold for further experimentation toward safe, uncertainty-aware health
+AI for underserved communities.
+
+% ---------------------------------------------------------------
+\section*{Acknowledgment}
+
+The authors thank Dr.\ Rijvan Beg, Department of Computer Science and
+Engineering, SRM University-AP, for his guidance, valuable suggestions,
+and supervision throughout this work.
+
+% ---------------------------------------------------------------
+\begin{thebibliography}{00}
+
+\bibitem{b1}
+World Health Organization, ``The World Health Report 2006: Working Together
+for Health,'' WHO Press, Geneva, 2006.
+
+\bibitem{b2}
+A. Esteva, B. Kuprel, R. A. Novoa, J. Ko, S. M. Swetter, H. M. Blau, and
+S. Thrun, ``Dermatologist-level classification of skin cancer with deep
+neural networks,'' \textit{Nature}, vol. 542, pp. 115--118, Feb. 2017.
+
+\bibitem{b3}
+E. J. Topol, ``High-performance medicine: the convergence of human and
+artificial intelligence,'' \textit{Nature Medicine}, vol. 25, no. 1,
+pp. 44--56, Jan. 2019.
+
+\bibitem{b4}
+C. Free, G. Phillips, L. Galli, L. Watson, L. Felix, P. Edwards, V. Patel,
+and A. Haines, ``The effectiveness of mobile-health technology-based health
+behaviour change or disease management interventions for health care
+consumers,'' \textit{PLOS Medicine}, vol. 10, no. 1, p. e1001362, Jan. 2013.
+
+\bibitem{b5}
+M. Kay, J. Santos, and M. Takane, ``mHealth: New horizons for health through
+mobile technologies,'' \textit{WHO Global Observatory for eHealth Series},
+vol. 3, 2011.
+
+\bibitem{b6}
+E. Begoli, T. Bhattacharya, and D. Kusnezov, ``The need for uncertainty
+quantification in machine-assisted medical decision making,''
+\textit{Nature Machine Intelligence}, vol. 1, no. 1, pp. 20--23, Jan. 2019.
+
+\bibitem{b7}
+Y. Gal and Z. Ghahramani, ``Dropout as a Bayesian approximation:
+Representing model uncertainty in deep learning,'' in \textit{Proc. 33rd
+Int. Conf. Machine Learning (ICML)}, New York, USA, 2016, pp. 1050--1059.
+
+\bibitem{b8}
+J. Feng, Y. Zhou, and H. Jiang, ``Learning to ask: a question selection
+strategy for adaptive health assessment,'' in \textit{Proc. AAAI Workshop
+on Health Intelligence (W3PHIAI)}, New York, USA, 2020.
+
+\bibitem{b9}
+D. Amodei, C. Olah, J. Steinhardt, P. Christiano, J. Schulman, and
+D. Man\'{e}, ``Concrete problems in AI safety,'' \textit{arXiv preprint
+arXiv:1606.06565}, 2016.
+
+\bibitem{b10}
+I. J. Goodfellow, J. Shlens, and C. Szegedy, ``Explaining and harnessing
+adversarial examples,'' in \textit{Proc. Int. Conf. Learning
+Representations (ICLR)}, San Diego, USA, 2015.
+
+\bibitem{b11}
+L. Piwek, D. A. Ellis, S. Andrews, and A. Joinson, ``The rise of consumer
+health wearables: promises and barriers,'' \textit{PLOS Medicine}, vol. 13,
+no. 2, p. e1001953, Feb. 2016.
+
+\end{thebibliography}
+
+\end{document}

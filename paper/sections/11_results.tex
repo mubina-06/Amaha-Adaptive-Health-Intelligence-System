@@ -1,0 +1,249 @@
+% ============================================================
+%  Section: Experimental Results
+% ============================================================
+\section{Experimental Results}
+\label{sec:results}
+
+\pendingbox{%
+  Reproducible evaluation runs have not yet completed.
+  This section defines the full results framework, provides all required
+  table and graph structures, and labels all placeholders clearly.
+  No numerical values are fabricated.
+  Results will be populated upon completion of the evaluation pipeline
+  described in \cref{sec:expsetup} and \cref{alg:evaluation}.
+}
+
+\subsection{Primary Comparison: Fixed vs.\ Adaptive Acquisition}
+
+\Cref{tab:results_primary} reports the primary comparison metrics on the
+held-out test set. \Cref{tab:ablation} reports ablation results.
+\Cref{tab:stats} reports statistical analysis.
+
+\input{tables/evaluation_results}
+
+\subsection{Scientific Graphs}
+
+The following figures present placeholder graph structures.
+All contain explicit ``EXPERIMENTAL RESULTS PENDING'' labels.
+They will be replaced with actual pgfplots data upon completion of the
+evaluation pipeline defined in \cref{sec:expsetup}.
+
+% ---- Figure: Question Count ----
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.82\linewidth, height=4.8cm,
+  title={\color{pending}[PENDING] Questions per Assessment: Fixed vs.\ Adaptive},
+  title style={font=\small\bfseries},
+  xlabel={Number of Questions}, ylabel={Fraction of Assessments},
+  xlabel style={font=\small}, ylabel style={font=\small},
+  xmin=0, xmax=10, ymin=0, ymax=1,
+  xtick={0,1,...,10},
+  grid=major, grid style={dashed,gray!30},
+  tick label style={font=\footnotesize},
+  legend entries={Fixed, Adaptive},
+  legend pos=north east, legend style={font=\footnotesize}
+]
+\addplot[gray!60, dashed, thick] coordinates {(0,0)(0,0)};
+\addplot[blue!60, dashed, thick] coordinates {(0,0)(0,0)};
+\node[align=center, font=\small\bfseries, color=pending]
+  at (axis cs:5,0.5) {[EXPERIMENTAL RESULTS PENDING]};
+\end{axis}
+\end{tikzpicture}
+\caption{Distribution of questions asked per assessment: fixed (grey) versus
+adaptive (blue) strategy.  X-axis: number of questions; Y-axis: fraction of
+assessments.  Source: synthetic evaluation dataset.  Sample size: TBD.}
+\label{fig:qcount}
+\end{figure}
+
+% ---- Figure: Acquisition Cost ----
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.72\linewidth, height=4.8cm,
+  title={\color{pending}[PENDING] Acquisition Cost per Assessment},
+  title style={font=\small\bfseries},
+  xlabel={Strategy}, ylabel={Mean Normalised Cost},
+  xlabel style={font=\small}, ylabel style={font=\small},
+  symbolic x coords={Fixed, Adaptive}, xtick=data,
+  ymin=0, ymax=1, ybar, bar width=1cm,
+  grid=major, grid style={dashed,gray!30},
+  tick label style={font=\footnotesize}
+]
+\addplot[gray!60, fill=gray!40] coordinates {(Fixed,0)(Adaptive,0)};
+\node[align=center, font=\small\bfseries, color=pending]
+  at (axis cs:Fixed,0.5) {[PENDING]};
+\end{axis}
+\end{tikzpicture}
+\caption{Mean acquisition cost per assessment for fixed vs.\ adaptive
+strategy with 95\% confidence intervals.  X-axis: strategy;
+Y-axis: normalised cost units.  Source: synthetic evaluation.}
+\label{fig:cost}
+\end{figure}
+
+% ---- Figure: Data Quality Distribution ----
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.82\linewidth, height=4.8cm,
+  title={\color{pending}[PENDING] Observation Quality Score Distribution},
+  title style={font=\small\bfseries},
+  xlabel={Quality Score $q_i$}, ylabel={Count},
+  xlabel style={font=\small}, ylabel style={font=\small},
+  xmin=0, xmax=1, ymin=0, ymax=100,
+  xtick={0,0.2,0.4,0.6,0.8,1.0},
+  grid=major, grid style={dashed,gray!30},
+  tick label style={font=\footnotesize}
+]
+\addplot[blue!50, fill=blue!20, dashed] coordinates {(0,0)(1,0)};
+\node[align=center, font=\small\bfseries, color=pending]
+  at (axis cs:0.5,50) {[EXPERIMENTAL RESULTS PENDING]};
+\end{axis}
+\end{tikzpicture}
+\caption{Histogram of observation quality scores $q_i$ across the evaluation
+dataset.  X-axis: quality score $[0,1]$; Y-axis: count.
+Bins: $[0,0.2)$, $[0.2,0.4)$, $[0.4,0.6)$, $[0.6,0.8)$, $[0.8,1.0]$.}
+\label{fig:quality_dist}
+\end{figure}
+
+% ---- Figure: Uncertainty Distribution ----
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.82\linewidth, height=4.8cm,
+  title={\color{pending}[PENDING] Assessment Uncertainty Distribution},
+  title style={font=\small\bfseries},
+  xlabel={Uncertainty $U_t$}, ylabel={Fraction of Assessments},
+  xlabel style={font=\small}, ylabel style={font=\small},
+  xmin=0, xmax=1, ymin=0, ymax=1,
+  xtick={0,0.3,0.7,1.0},
+  grid=major, grid style={dashed,gray!30},
+  tick label style={font=\footnotesize}
+]
+\addplot[blue!50, fill=blue!20, dashed] coordinates {(0,0)(1,0)};
+\addplot[red!70, dashed, thick] coordinates {(0.3,0)(0.3,1)};
+\addplot[orange!80, dashed, thick] coordinates {(0.7,0)(0.7,1)};
+\node[font=\scriptsize, color=red!70]    at (axis cs:0.3,0.9) {$\tau_1$};
+\node[font=\scriptsize, color=orange!80] at (axis cs:0.7,0.9) {$\tau_2$};
+\node[align=center, font=\small\bfseries, color=pending]
+  at (axis cs:0.5,0.5) {[EXPERIMENTAL RESULTS PENDING]};
+\end{axis}
+\end{tikzpicture}
+\caption{Distribution of assessment uncertainty $U_t$ at the time of final
+decision.  Decision region boundaries ($\tau_1=0.3$, $\tau_2=0.7$) are
+shown as dashed vertical lines.}
+\label{fig:uncertainty_dist}
+\end{figure}
+
+% ---- Figure: Information Gain per Step ----
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.82\linewidth, height=4.8cm,
+  title={\color{pending}[PENDING] Heuristic Information Gain per Acquisition Step},
+  title style={font=\small\bfseries},
+  xlabel={Acquisition Step $t$}, ylabel={Mean $\widehat{IG}(a^* \mid s_t)$},
+  xlabel style={font=\small}, ylabel style={font=\small},
+  xmin=1, xmax=8, ymin=0, ymax=1, xtick={1,...,8},
+  grid=major, grid style={dashed,gray!30},
+  tick label style={font=\footnotesize}
+]
+\addplot[blue!60, dashed, thick] coordinates {(1,0)(8,0)};
+\node[align=center, font=\small\bfseries, color=pending]
+  at (axis cs:4.5,0.5) {[EXPERIMENTAL RESULTS PENDING]\\Expected: decreasing marginal gain};
+\end{axis}
+\end{tikzpicture}
+\caption{Mean heuristic information gain $\widehat{IG}$ per acquisition step,
+averaged across all adaptive assessments.  X-axis: acquisition step number;
+Y-axis: mean $\widehat{IG}$.  Expected to decrease with each additional step
+as the most informative actions are taken first.}
+\label{fig:ig_steps}
+\end{figure}
+
+% ---- Figure: Personalized Monitoring Trend ----
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.82\linewidth, height=5cm,
+  title={\color{pending}[PENDING] Personalized $z$-Score Trend (Synthetic Patient)},
+  title style={font=\small\bfseries},
+  xlabel={Observation Index}, ylabel={$D_t$ (std.\ dev.\ from personal mean)},
+  xlabel style={font=\small}, ylabel style={font=\small},
+  xmin=1, xmax=20, ymin=-4, ymax=4,
+  grid=major, grid style={dashed,gray!30},
+  tick label style={font=\footnotesize}
+]
+\addplot[red!70, dashed, thick, domain=1:20] {2};
+\addplot[red!70, dashed, thick, domain=1:20] {-2};
+\addplot[blue!60, dashed, thick] coordinates {(1,0)(20,0)};
+\node[align=center, font=\small\bfseries, color=pending]
+  at (axis cs:10.5,0) {[EXPERIMENTAL RESULTS PENDING]};
+\node[font=\scriptsize, color=red!70, right] at (axis cs:1,2.1) {$+2\sigma$};
+\node[font=\scriptsize, color=red!70, right] at (axis cs:1,-1.9) {$-2\sigma$};
+\end{axis}
+\end{tikzpicture}
+\caption{Illustrative personalised $z$-score trend for a synthetic patient
+over 20 simulated observations.  X-axis: observation index; Y-axis: $D_t$.
+Dashed red lines indicate the $|D_t|=2$ flagging thresholds.}
+\label{fig:monitoring_trend}
+\end{figure}
+
+% ---- Figure: Ablation Study ----
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.9\linewidth, height=4.8cm,
+  title={\color{pending}[PENDING] Ablation Study: Mean Questions per Assessment},
+  title style={font=\small\bfseries},
+  symbolic x coords={Full,No-Reliability,No-Adaptive,No-Abstain,No-Safety},
+  xtick=data,
+  x tick label style={rotate=20, anchor=east, font=\scriptsize},
+  ylabel={Mean Questions}, ylabel style={font=\small},
+  ymin=0, ymax=10, ybar, bar width=0.55cm,
+  grid=major, grid style={dashed,gray!30},
+  tick label style={font=\footnotesize}
+]
+\addplot[blue!60, fill=blue!30]
+  coordinates {(Full,0)(No-Reliability,0)(No-Adaptive,0)(No-Abstain,0)(No-Safety,0)};
+\node[align=center, font=\small\bfseries, color=pending]
+  at (axis cs:Full,5) {[PENDING]};
+\end{axis}
+\end{tikzpicture}
+\caption{Ablation study: mean questions per assessment for five system
+variants.  X-axis: variant name; Y-axis: mean question count.
+All values pending experimental runs.}
+\label{fig:ablation}
+\end{figure}
+
+% ---- Figure: Processing Time ----
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.72\linewidth, height=4.8cm,
+  title={\color{pending}[PENDING] Processing Time per Assessment (ms)},
+  title style={font=\small\bfseries},
+  xlabel={Strategy}, ylabel={Time (ms)},
+  xlabel style={font=\small}, ylabel style={font=\small},
+  symbolic x coords={Fixed, Adaptive}, xtick=data,
+  ymin=0, ymax=500, ybar, bar width=1cm,
+  grid=major, grid style={dashed,gray!30},
+  tick label style={font=\footnotesize}
+]
+\addplot[gray!60, fill=gray!40] coordinates {(Fixed,0)(Adaptive,0)};
+\node[align=center, font=\small\bfseries, color=pending]
+  at (axis cs:Fixed,250) {[PENDING]};
+\end{axis}
+\end{tikzpicture}
+\caption{Mean processing time per assessment for fixed vs.\ adaptive strategy.
+X-axis: strategy; Y-axis: wall-clock time (ms).  Error bars represent
+standard deviation across test cases.}
+\label{fig:time}
+\end{figure}

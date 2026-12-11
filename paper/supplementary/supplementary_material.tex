@@ -1,0 +1,141 @@
+% ============================================================
+%  Supplementary Material
+% ============================================================
+\documentclass[12pt,a4paper]{article}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{setspace}
+\setstretch{1.1}
+
+\definecolor{pending}{RGB}{180,0,0}
+\newcommand{\pendingbox}[1]{%
+  \vspace{4pt}\noindent\colorbox{yellow!15}{\parbox{\dimexpr\linewidth-2\fboxsep}{%
+    \color{pending}\textbf{[PENDING]} \normalcolor #1}}\vspace{4pt}}
+
+\title{\textbf{Supplementary Material}\\
+An Adaptive Multimodal AI Health Assistant for Rural Communities}
+\author{[Authors withheld for review]}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{S1. Acquisition Action Configuration}
+
+Each acquisition action $a$ in the system is defined by the following fields:
+\begin{itemize}
+  \item \texttt{id}: unique string identifier (e.g., \texttt{heart\_rate}).
+  \item \texttt{type}: modality type matching observation types in the backend.
+  \item \texttt{text}: question or prompt shown to the patient.
+  \item \texttt{cost} $C(a) \in [0,1]$: normalised acquisition cost.
+  \item \texttt{burden} $B(a) \in [0,1]$: normalised patient burden.
+  \item \texttt{priority\_weight} $w_{\text{type}}(a)$: type priority weight.
+\end{itemize}
+
+Example configuration (JSON):
+\begin{verbatim}
+[
+  {"id":"symptom_duration","type":"symptom_duration",
+   "text":"How long have you had your symptoms? (days)",
+   "cost":0.1,"burden":0.1,"priority_weight":0.6},
+  {"id":"heart_rate","type":"heart_rate",
+   "text":"Please measure your heart rate.",
+   "cost":0.4,"burden":0.3,"priority_weight":0.9},
+  {"id":"spo2","type":"spo2",
+   "text":"Please measure your blood oxygen saturation.",
+   "cost":0.4,"burden":0.3,"priority_weight":0.9}
+]
+\end{verbatim}
+
+\section*{S2. Safety Rule Configuration}
+
+Safety rules are configured as a JSON array in the \texttt{SAFETY\_RULES}
+environment variable.  Each rule must have \texttt{"reviewed": true} to be
+active.  Example:
+\begin{verbatim}
+[
+  {"id":"hr_high","field":"heart_rate","operator":">",
+   "threshold":120,"severity":"WARNING",
+   "message":"Elevated heart rate detected. Seek professional advice.",
+   "reviewed": false}
+]
+\end{verbatim}
+\textbf{Warning:} Setting \texttt{"reviewed": true} without clinical
+validation is the administrator's responsibility.  These are research
+threshold examples, not clinically validated emergency criteria.
+
+\section*{S3. API Response Schemas}
+
+\subsection*{S3.1 Assessment Response}
+\begin{verbatim}
+{
+  "id": "uuid",
+  "patient_id": "uuid",
+  "status": "ACQUIRE | ASSESS | ABSTAIN",
+  "summary": "string | null",
+  "questions": [...],
+  "answers": {...} | null,
+  "uncertainty_note": "string",
+  "started_at": "ISO8601",
+  "updated_at": "ISO8601"
+}
+\end{verbatim}
+
+\subsection*{S3.2 Safety Alert Response}
+\begin{verbatim}
+{
+  "id": "uuid",
+  "assessment_id": "uuid | null",
+  "patient_id": "uuid | null",
+  "rule_id": "string",
+  "severity": "WARNING | CRITICAL",
+  "message": "string",
+  "acknowledged": false,
+  "created_at": "ISO8601"
+}
+\end{verbatim}
+
+\section*{S4. Synthetic Dataset Generation Format}
+
+Each synthetic case is a JSON object with the following fields:
+\begin{verbatim}
+{
+  "case_id": "string",
+  "completeness_stratum": 0.5,
+  "initial_observations": [
+    {"modality":"heart_rate","value":72,"quality_score":1.0}
+  ],
+  "available_actions": ["spo2","blood_pressure","symptom_duration"],
+  "ground_truth_decision": "ACQUIRE",
+  "expected_first_action": "spo2"
+}
+\end{verbatim}
+
+\section*{S5. Reproducibility Checklist}
+
+See \texttt{supplementary/reproducibility\_checklist.tex}.
+
+\section*{S6. Backend Installation Instructions (Overleaf Users)}
+
+This paper was prepared entirely in \LaTeX.  The backend codebase is
+separate from the \LaTeX\ manuscript.  To run the backend:
+\begin{enumerate}
+  \item Clone or download the \texttt{AdaptiveHealthIntelligenceSystem} repository.
+  \item From the project root in PowerShell:
+  \begin{verbatim}
+  .\.venv\Scripts\Activate.ps1
+  Copy-Item .env.example .env
+  python -m pip install -r requirements-dev.txt
+  python -m uvicorn backend.app.main:app --reload
+  \end{verbatim}
+  \item Access Swagger UI at \texttt{http://127.0.0.1:8000/docs}.
+\end{enumerate}
+
+\end{document}

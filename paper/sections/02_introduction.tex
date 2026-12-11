@@ -1,0 +1,79 @@
+% ============================================================
+%  Section: Introduction
+% ============================================================
+\section{Introduction}
+\label{sec:introduction}
+
+Rural and remote populations throughout the world face persistent barriers to
+health information and primary care.  Geographic isolation, limited transport
+infrastructure, sparse clinical personnel, and unreliable internet
+connectivity jointly reduce the frequency and quality of health assessments
+available to these communities~\cite{who2021primary,scott2020rural}.  Mobile
+health~(mHealth) platforms and wearable sensing offer a partial mitigation:
+smartphones and low-cost biosensors can collect physiological measurements
+where clinics are absent, while cloud-connected backends can aggregate,
+quality-check, and analyse that data~\cite{mdhivraj2019mhealth,nair2021wearable}.
+
+Despite these advances, most deployed health-monitoring tools follow a
+\emph{fixed-form} paradigm: every user is presented with an identical set of
+intake questions and measurement prompts, regardless of what information is
+already available, the reliability of existing data, or the urgency signalled
+by current observations~\cite{topol2019preparing}.  This design creates
+several compounding inefficiencies.  First, redundant questions increase
+patient burden and reduce completion rates.  Second, missing or unreliable
+modalities are silently ignored or averaged into fused scores without
+accounting for data quality.  Third, safety-critical presentations are
+processed through the same pipeline as routine monitoring, introducing latency
+at precisely the moments when speed matters.  Fourth, assessments are not
+personalized: an observation that is alarming for one patient may be normal
+for another with a different physiological history.
+
+These shortcomings motivate the \emph{Adaptive Health Intelligence System}
+(Amaha), a research prototype framework that addresses each limitation
+explicitly.  Amaha integrates five distinct design principles:
+\begin{enumerate}[label=(\roman*)]
+  \item \textbf{Reliability-aware fusion}: each modality is weighted by a
+  quality score computed from completeness, recency, and source metadata
+  before combining information across channels.
+  \item \textbf{Adaptive information acquisition}: rather than posing a fixed
+  questionnaire, the system selects the next most informative question or
+  measurement using a heuristic approximation of an information-gain
+  objective, balanced against acquisition cost and patient burden.
+  \item \textbf{Safety-first screening}: an independent, rule-based safety
+  module evaluates incoming data against administrator-configured thresholds
+  and can bypass the standard adaptive workflow to issue immediate alerts.
+  \item \textbf{Uncertainty-aware decisions}: every assessment is tagged with
+  an uncertainty estimate; when that estimate exceeds a configurable
+  threshold, the system abstains from reporting a summary rather than issuing
+  an unreliable one.
+  \item \textbf{Personalized monitoring}: longitudinal observations are
+  compared against patient-specific statistical baselines, so deviations are
+  interpreted relative to individual history rather than fixed population
+  reference ranges.
+\end{enumerate}
+
+\subsection*{Scope and Disclaimer}
+
+Amaha is a \emph{research prototype} for health-information organisation and
+monitoring, not a clinically validated medical device.  It does not perform
+autonomous diagnosis, generate prescriptions, or replace any aspect of
+professional medical care.  Results described in this manuscript reflect
+software-behavioral evaluation of the implemented system; no human-subject
+study or clinical validation has been conducted.  Safety rules are
+configurable by an administrator and are explicitly marked ``not clinically
+reviewed'' by default; enabling any rule is the responsibility of the
+deploying researcher.  The system must not be used for real patient data
+outside an approved institutional research protocol.
+
+\subsection*{Paper Organisation}
+
+\Cref{sec:background} provides background on multimodal health monitoring and
+adaptive information acquisition.  \Cref{sec:litreview} reviews related work,
+followed by the identified research gap in~\cref{sec:gap}.
+\Cref{sec:architecture} describes the system architecture.
+\Cref{sec:methodology} and \cref{sec:math} detail the methodology and
+mathematical formulations.  Algorithms are presented in
+\cref{sec:algorithms}.  \Cref{sec:expsetup} describes the experimental
+protocol, \cref{sec:results} reports results, and \cref{sec:discussion}
+interprets them.  Limitations, ethical considerations, conclusions, and
+future work follow in \cref{sec:limitations,sec:ethics,sec:conclusion}.

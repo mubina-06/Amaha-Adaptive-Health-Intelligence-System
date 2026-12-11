@@ -1,0 +1,262 @@
+% ============================================================
+%  Section: Algorithms
+% ============================================================
+\section{Algorithms}
+\label{sec:algorithms}
+
+Eight algorithms capture the core logic of the Amaha system.  Each algorithm
+includes inputs, outputs, processing steps, complexity analysis, and a note on
+implementation status.  Let $M$ = number of modalities, $Q$ = number of
+configured acquisition actions, $R$ = number of safety rules, and $N$ =
+number of historical observations.
+
+%--------------------------------------------------------------
+\begin{algorithm}[H]
+\caption{Multimodal Data Acquisition}
+\label{alg:acquisition}
+\begin{algorithmic}[1]
+\Input Patient profile $H_p$; available modalities $\mathcal{M}$;
+        wearable connection flag $w_{\text{conn}}$; location $\ell_p$.
+\Output Observation set $\mathcal{X} = \{(x_i, q_i, m_i)\}_{i=1}^{M}$.
+\State Validate patient consent and profile completeness.
+\State $\mathcal{X} \leftarrow \varnothing$
+\For{each modality $i \in \mathcal{M}$}
+  \If{$i$ is a symptom or history field}
+    \State Prompt user via Android form; collect $x_i$.
+  \ElsIf{$i$ is a wearable measurement \textbf{and} $w_{\text{conn}} = \text{true}$}
+    \State Read $x_i$ from Android Health Connect API.
+  \ElsIf{$i$ is a wearable measurement \textbf{and} $w_{\text{conn}} = \text{false}$}
+    \State Optionally prompt manual entry; set $x_i = \varnothing$ if declined.
+  \ElsIf{$i$ is an environmental modality}
+    \State Call Open-Meteo API with $\ell_p$; retrieve $x_i$.
+    \If{API unavailable}
+      \State $x_i \leftarrow \varnothing$; log connectivity failure.
+    \EndIf
+  \EndIf
+  \State Apply Pydantic schema validation on $x_i$.
+  \If{validation fails}
+    \State Reject record; display inline error; $m_i \leftarrow 0$.
+  \Else
+    \State Compute $q_i$ using \cref{eq:quality_full}.
+    \State $\mathcal{X} \leftarrow \mathcal{X} \cup \{(x_i, q_i, 1)\}$
+  \EndIf
+\EndFor
+\State \Return $\mathcal{X}$
+\State \textbf{Complexity:} $\mathcal{O}(M)$ time; $\mathcal{O}(M)$ space.
+\end{algorithmic}
+\end{algorithm}
+
+%--------------------------------------------------------------
+\begin{algorithm}[H]
+\caption{Data Quality Evaluation}
+\label{alg:quality}
+\begin{algorithmic}[1]
+\Input Observation $x_i$ with timestamp $t_{\text{rec}}$,
+       value fields, and source attribute.
+\Output Quality score $q_i \in [0.0, 1.0]$.
+\State $q \leftarrow 1.0$
+\State $t_{\text{now}} \leftarrow \text{current UTC time}$
+\State $\Delta t \leftarrow (t_{\text{now}} - t_{\text{rec}}).\text{total\_hours}()$
+\If{$x_i.\text{value} = \texttt{null}$ \textbf{and} $x_i.\text{value\_text} = \texttt{null}$}
+  \State $q \leftarrow q - 0.3$
+\EndIf
+\If{$\Delta t > 24$}
+  \State $q \leftarrow q - 0.2$
+\EndIf
+\If{$x_i.\text{source} = \texttt{null}$ \textbf{or} $x_i.\text{source} = \texttt{""}$}
+  \State $q \leftarrow q - 0.1$
+\EndIf
+\State $q \leftarrow \max(0.0, q)$
+\State Persist $q$ as \texttt{quality\_score} on the \texttt{Observation} entity.
+\State \Return $q$
+\State \textbf{Complexity:} $\mathcal{O}(1)$ time; $\mathcal{O}(1)$ space.
+\end{algorithmic}
+\end{algorithm}
+
+%--------------------------------------------------------------
+\begin{algorithm}[H]
+\caption{Reliability-Aware Multimodal Fusion}
+\label{alg:fusion}
+\begin{algorithmic}[1]
+\Input Observation set $\mathcal{X}$; modality weights $\mathbf{w}$;
+       reference ranges $\{[r_i^{\min}, r_i^{\max}]\}$;
+       missingness threshold $q_{\min}$.
+\Output Fused information state $F_t$; overall uncertainty $U_t$.
+\State $\text{num} \leftarrow 0$; $\text{den} \leftarrow 0$; $\text{wsum} \leftarrow 0$
+\For{each $(x_i, q_i, m_i) \in \mathcal{X}$}
+  \If{$m_i = 0$ \textbf{or} $q_i < q_{\min}$}
+    \State \textbf{continue}
+  \EndIf
+  \State $\tilde{x}_i \leftarrow \mathrm{clip}\!\left(\frac{x_i - r_i^{\min}}{r_i^{\max} - r_i^{\min}}, 0, 1\right)$
+  \State $\text{num} \leftarrow \text{num} + q_i \cdot w_i \cdot \tilde{x}_i$
+  \State $\text{den} \leftarrow \text{den} + q_i \cdot w_i$
+  \State $\text{wsum} \leftarrow \text{wsum} + w_i$
+\EndFor
+\If{$\text{den} = 0$}
+  \State $F_t \leftarrow \texttt{undefined}$; $U_t \leftarrow 1.0$
+\Else
+  \State $F_t \leftarrow \text{num} / \text{den}$
+  \State $U_t \leftarrow 1 - \text{den} / \sum_{j=1}^{M} w_j$
+\EndIf
+\State \Return $(F_t, U_t)$
+\State \textbf{Complexity:} $\mathcal{O}(M)$ time; $\mathcal{O}(M)$ space.
+\end{algorithmic}
+\end{algorithm}
+
+%--------------------------------------------------------------
+\begin{algorithm}[H]
+\caption{Safety-First Screening}
+\label{alg:safety}
+\begin{algorithmic}[1]
+\Input Data payload $\mathbf{d}$ (key-value pairs); rule list $\mathcal{R}$;
+       patient ID $p$; assessment ID $a$.
+\Output List of triggered alerts $\mathcal{T}$; escalation flag $e \in \{0,1\}$.
+\State $\mathcal{T} \leftarrow \varnothing$; $e \leftarrow 0$
+\For{each rule $r \in \mathcal{R}$}
+  \If{\textbf{not} $r.\text{reviewed}$}
+    \State \textbf{continue} \Comment{Skip unconfigured rules}
+  \EndIf
+  \State $v \leftarrow \mathbf{d}[r.\text{field}]$
+  \If{$v = \texttt{null}$}
+    \State \textbf{continue}
+  \EndIf
+  \State $\text{triggered} \leftarrow \text{evaluate}(v,\; r.\text{operator},\; r.\text{threshold})$
+  \If{triggered}
+    \State Create and persist \texttt{Alert}$(p, a, r.\text{id}, r.\text{severity}, r.\text{message})$
+    \State $\mathcal{T} \leftarrow \mathcal{T} \cup \{\text{alert}\}$
+    \If{$r.\text{severity} \in \{\texttt{CRITICAL}, \texttt{WARNING}\}$}
+      \State $e \leftarrow 1$
+    \EndIf
+  \EndIf
+\EndFor
+\If{$e = 1$}
+  \State Interrupt adaptive acquisition loop.
+  \State Return escalation response to client immediately.
+\EndIf
+\State \Return $(\mathcal{T}, e)$
+\State \textbf{Complexity:} $\mathcal{O}(R)$ time; $\mathcal{O}(R)$ space (alerts).
+\end{algorithmic}
+\end{algorithm}
+
+%--------------------------------------------------------------
+\begin{algorithm}[H]
+\caption{Adaptive Information Acquisition}
+\label{alg:adaptive}
+\begin{algorithmic}[1]
+\Input Information state $s_t$; action set $\mathcal{A}_t$;
+       weights $\lambda, \gamma$; max iterations $T_{\max}$.
+\Output Ordered acquisition sequence $\pi = [a_1, a_2, \ldots]$.
+\Require Safety screening (\cref{alg:safety}) has not set $e = 1$.
+\State $\pi \leftarrow []$; $t \leftarrow 0$; $U_t \leftarrow$ compute via \cref{eq:uncertainty_full}
+\While{$U_t > \tau_1$ \textbf{and} $|\mathcal{A}_t| > 0$ \textbf{and} $t < T_{\max}$}
+  \State $a^* \leftarrow \argmax_{a \in \mathcal{A}_t}
+          \bigl[(1-\bar{q}_a)\cdot w_{\mathrm{type}}(a) - \lambda C(a) - \gamma B(a)\bigr]$
+  \State Present $a^*$ to patient (question or measurement prompt).
+  \State Collect response $x_{a^*}$; compute $q_{a^*}$ via \cref{alg:quality}.
+  \State Update $s_t$: add $(x_{a^*}, q_{a^*}, 1)$ to observation set.
+  \State $\mathcal{A}_t \leftarrow \mathcal{A}_t \setminus \{a^*\}$
+  \State Recompute $U_t$ via \cref{eq:uncertainty_full}.
+  \State $\pi \leftarrow \pi \cup [a^*]$; $t \leftarrow t + 1$
+\EndWhile
+\State \Return $\pi$
+\State \textbf{Complexity:} $\mathcal{O}(T_{\max} \cdot Q)$ time; $\mathcal{O}(Q)$ space.
+\end{algorithmic}
+\end{algorithm}
+
+%--------------------------------------------------------------
+\begin{algorithm}[H]
+\caption{Uncertainty-Aware Assessment}
+\label{alg:uncertainty}
+\begin{algorithmic}[1]
+\Input Observation set $\mathcal{X}$; weights $\mathbf{w}$;
+       thresholds $\tau_1, \tau_2$; patient history $H_p$.
+\Output Decision $d \in \{\textsc{Assess}, \textsc{Acquire}, \textsc{Abstain}\}$;
+        summary $S$; uncertainty score $U_t$.
+\State $(F_t, U_t) \leftarrow$ \Call{Fuse}{$\mathcal{X}, \mathbf{w}$} \Comment{\cref{alg:fusion}}
+\If{$U_t \leq \tau_1$}
+  \State $d \leftarrow \textsc{Assess}$
+  \State $S \leftarrow$ \Call{BuildSummary}{$\mathcal{X}, F_t, H_p$}
+\ElsIf{$U_t \leq \tau_2$}
+  \State $d \leftarrow \textsc{Acquire}$
+  \State $S \leftarrow$ ``Insufficient information; additional input required.''
+\Else
+  \State $d \leftarrow \textsc{Abstain}$
+  \State $S \leftarrow$ ``Uncertainty too high for a reliable summary.''
+\EndIf
+\State Append disclaimer to $S$:
+  \State \quad ``Research summary only; not a clinical assessment.''
+\State Persist assessment record with $(d, S, U_t)$.
+\State \Return $(d, S, U_t)$
+\State \textbf{Complexity:} $\mathcal{O}(M)$ time; $\mathcal{O}(M)$ space.
+\end{algorithmic}
+\end{algorithm}
+
+%--------------------------------------------------------------
+\begin{algorithm}[H]
+\caption{Personalized Trend Monitoring}
+\label{alg:monitoring}
+\begin{algorithmic}[1]
+\Input Patient ID $p$; observation type $i$; minimum history $N_{\min} = 10$.
+\Output Trend summary $T_i$; personalised $z$-score $D_t$ (if $N \geq N_{\min}$).
+\State Retrieve all observations $\{x_i^{(p,k)}\}_{k=1}^{N}$ for patient $p$,
+       type $i$, ordered by timestamp.
+\If{$N = 0$}
+  \State \Return ``No observations recorded.''
+\EndIf
+\State $\mu \leftarrow \frac{1}{N}\sum_k x_i^{(p,k)}$
+\State $T_i.\text{mean} \leftarrow \mu$; $T_i.\text{latest} \leftarrow x_i^{(p,N)}$
+\State $T_i.\text{trend} \leftarrow$
+       $\begin{cases} \uparrow & x^{(N)} > x^{(1)} \\ \downarrow & x^{(N)} < x^{(1)} \\ \leftrightarrow & \text{otherwise} \end{cases}$
+\If{$N \geq 2$}
+  \State $\sigma \leftarrow \sqrt{\frac{1}{N-1}\sum_k (x_i^{(p,k)} - \mu)^2}$
+  \State $T_i.\text{stdev} \leftarrow \sigma$
+\EndIf
+\If{$N \geq N_{\min}$}
+  \State $x_t \leftarrow x_i^{(p,N)}$ \Comment{Latest observation}
+  \State $D_t \leftarrow (x_t - \mu) / \sigma$
+  \State $T_i.z\text{-score} \leftarrow D_t$
+\Else
+  \State $T_i.z\text{-score} \leftarrow \texttt{null}$
+  \State Append note: ``Personalised baseline unavailable: $N < N_{\min}$.''
+\EndIf
+\State Append disclaimer: ``Descriptive statistics only. No clinical interpretation.''
+\State \Return $T_i$
+\State \textbf{Complexity:} $\mathcal{O}(N)$ time; $\mathcal{O}(N)$ space.
+\end{algorithmic}
+\end{algorithm}
+
+%--------------------------------------------------------------
+\begin{algorithm}[H]
+\caption{Experimental Evaluation Protocol}
+\label{alg:evaluation}
+\begin{algorithmic}[1]
+\Input Synthetic case set $\mathcal{D}$; fixed question set $\mathcal{Q}_F$;
+       adaptive configuration; random seed $r$.
+\Output Metric report comparing fixed and adaptive strategies.
+\State Set random seed $r$ for reproducibility.
+\State Partition $\mathcal{D}$ into train (60\%), validation (20\%), test (20\%)
+       with patient-level separation.
+\State Initialise metric accumulators for both strategies.
+\For{each case $c \in \mathcal{D}_{\text{test}}$}
+  \State \textbf{Fixed strategy:}
+  \State \quad Present all questions in $\mathcal{Q}_F$ regardless of $c$.
+  \State \quad Record questions asked $N_F^{(c)}$, cost $CP_F^{(c)}$,
+                                 missing rate $MIR_F^{(c)}$.
+  \State \textbf{Adaptive strategy:}
+  \State \quad Reset state $s_0 \leftarrow$ initial observations in $c$.
+  \State \quad Run \cref{alg:adaptive} to obtain acquisition sequence $\pi^{(c)}$.
+  \State \quad Record questions asked $N_A^{(c)}$, cost $CP_A^{(c)}$,
+                                 missing rate $MIR_A^{(c)}$,
+                                 abstentions $AR^{(c)}$.
+\EndFor
+\State Compute aggregate metrics: $\overline{N}_F, \overline{N}_A, QRR, MIR, AR,
+       \overline{CP}_F, \overline{CP}_A$.
+\State Conduct two-sided paired $t$-test on $(N_A^{(c)} - N_F^{(c)})$ over all $c$.
+\State Compute 95\% confidence intervals via bootstrap.
+\State \Return metric report.
+\State \textbf{Complexity:} $\mathcal{O}(|\mathcal{D}|\cdot T_{\max}\cdot Q)$ time;
+       $\mathcal{O}(|\mathcal{D}|\cdot M)$ space.
+\end{algorithmic}
+\end{algorithm}
+
+\noindent Algorithm complexity summary is provided in \cref{tab:complexity}.

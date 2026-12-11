@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Adaptive Health Intelligence System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/css/dashboard.css?v=1796283544">
+</head>
+<body>
+
+<!-- ═══ SIGN IN PAGE ═══ -->
+<div id="authPage" class="auth-page">
+  <div class="auth-box">
+    <div class="auth-logo-row">
+      <div class="auth-logo-icon">
+        <svg width="28" height="28" viewBox="0 0 48 48" fill="none"><rect width="48" height="48" rx="12" fill="#2563eb"/><path d="M12 24h6l4-8 6 16 4-10 4 6h6" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div>
+        <div class="auth-brand">Adaptive Health</div>
+        <div class="auth-brand-sub">Intelligence System</div>
+      </div>
+    </div>
+    <div id="authLoggedOut" style="display:none" class="auth-success-banner">You have been logged out.</div>
+    <h2 class="auth-title">Sign in</h2>
+    <p class="auth-hint-txt">Works offline once you have signed in on this device.</p>
+    <div class="auth-tabs">
+      <button class="atab active" data-tab="login" onclick="switchAuthTab('login')">Sign In</button>
+      <button class="atab" data-tab="register" onclick="switchAuthTab('register')">Create Account</button>
+    </div>
+    <form id="loginForm" onsubmit="doLogin(event)">
+      <div class="fg"><label>Username</label><input id="loginUser" placeholder="Enter username" required autocomplete="username"></div>
+      <div class="fg"><label>Password</label><input id="loginPass" type="password" placeholder="Enter password" required autocomplete="current-password"></div>
+      <button type="submit" class="btn-auth" id="loginBtn">Sign In</button>
+    </form>
+    <form id="registerForm" style="display:none" onsubmit="doRegister(event)">
+      <div class="fg"><label>Username</label><input id="regUser" placeholder="Choose username" required minlength="3"></div>
+      <div class="fg"><label>Password</label><input id="regPass" type="password" placeholder="Min 6 characters" required minlength="6"></div>
+      <div class="fg"><label>Confirm Password</label><input id="regPass2" type="password" placeholder="Repeat password" required></div>
+      <button type="submit" class="btn-auth" id="regBtn">Create Account</button>
+    </form>
+    <p class="auth-disclaimer">Research prototype &middot; Not a clinical device &middot; No real health data</p>
+  </div>
+</div>
+
+<!-- ═══ MAIN APP ═══ -->
+<div id="appLayout" class="app-layout" style="display:none">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-brand">
+      <div class="sb-logo-icon">
+        <svg width="28" height="28" viewBox="0 0 48 48" fill="none"><rect width="48" height="48" rx="12" fill="#2563eb"/><path d="M12 24h6l4-8 6 16 4-10 4 6h6" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div>
+        <div class="sb-name">Adaptive Health</div>
+        <div class="sb-sub">Intelligence System</div>
+      </div>
+    </div>
+
+    <nav>
+      <div class="nav-label">OVERVIEW</div>
+      <button class="ni active" data-page="dashboard" onclick="goTo('dashboard')">
+        <svg class="ni-icon" viewBox="0 0 20 20" fill="currentColor"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg>
+        Dashboard
+      </button>
+      <button class="ni" data-page="chat" onclick="goTo('chat')">
+        <svg class="ni-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z" clip-rule="evenodd"/></svg>
+        AI Assistant <span class="nb ai">AI</span>
+      </button>
+
+      <div class="nav-label">HEALTH</div>
+      <button class="ni" data-page="patients" onclick="goTo('patients')">
+        <svg class="ni-icon" viewBox="0 0 20 20" fill="currentColor"><path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z"/></svg>
+        Health Profile
+      </button>
+      <button class="ni" data-page="vitals" onclick="goTo('vitals')">
+        <svg class="ni-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd"/></svg>
+        Vitals
+      </button>
+      <button class="ni" data-page="assessments" onclick="goTo('assessments')">
+        <svg class="ni-icon" viewBox="0 0 20 20" fill="currentColor"><path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/><path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clip-rule="evenodd"/></svg>
+        Assessments
+      </button>
+      <button class="ni" data-page="wearable" onclick="goTo('wearable')">
+        <svg class="ni-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"/></svg>
+        Wearable Data
+      </button>
+
+      <div class="nav-label">INSIGHTS</div>
+      <button class="ni" data-page="monitoring" onclick="goTo('monitoring')">
+        <svg class="ni-icon" viewBox="0 0 20 20" fill="currentColor"><path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"/></svg>
+        Trends
+      </button>
+      <button class="ni" data-page="ml" onclick="goTo('ml')">
+        <svg class="ni-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+        AI Insights <span class="nb ml">ML</span>
+      </button>
+      <button class="ni" data-page="safety" onclick="goTo('safety')">
+        <svg class="ni-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+        Alerts <span class="nb alert-nb" id="alertBadge" style="display:none">0</span>
+      </button>
+    </nav>
+
+    <div class="sb-bottom">
+      <button class="ni" onclick="goTo('settings')">
+        <svg class="ni-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/></svg>
+        Settings
+      </button>
+      <button class="ni" onclick="goTo('privacy')">
+        <svg class="ni-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/></svg>
+        Privacy
+      </button>
+      <button class="ni" onclick="confirmLogout()">
+        <svg class="ni-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z" clip-rule="evenodd"/></svg>
+        Logout
+      </button>
+      <div class="sb-user">
+        <div class="sb-avatar" id="sbAvatar">T</div>
+        <div>
+          <div class="sb-uname" id="sbUser">User</div>
+          <div class="sb-urole">Health Worker</div>
+        </div>
+        <div class="sb-online-dot"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-wrap">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div class="tb-left">
+        <button class="menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"/></svg>
+        </button>
+      </div>
+      <div class="tb-right">
+        <div class="tb-status"><span class="online-dot"></span> Connected <span id="topbarTime" class="tb-time"></span></div>
+        <button class="tb-icon-btn" onclick="goTo('safety')">
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z"/></svg>
+          <span class="tb-notif-dot" id="tbNotif" style="display:none"></span>
+        </button>
+        <div class="tb-avatar" id="tbAvatar">T</div>
+      </div>
+    </header>
+
+    <!-- PAGES -->
+    <div class="pages">
+
+      <!-- ═══ DASHBOARD ═══ -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-header">
+          <div>
+            <h1 class="page-h1" id="dashGreeting">Good morning</h1>
+            <p class="page-sub" id="dashDate"></p>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center">
+            <div class="search-box"><svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" style="color:#64748b"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg><input placeholder="Search patients, villages..." id="dashSearch"></div>
+            <button class="btn-primary" onclick="goTo('patients')">+ New consultation</button>
+          </div>
+        </div>
+
+        <!-- Stat cards -->
+        <div class="dash-stats-row">
+          <div class="ds-card">
+            <div class="ds-label">Patients seen today</div>
+            <div class="ds-value" id="dsPatientsToday">0</div>
+            <div class="ds-delta positive" id="dsPatientsD">Loading...</div>
+          </div>
+          <div class="ds-card">
+            <div class="ds-label">Pending assessments</div>
+            <div class="ds-value" id="dsPending">0</div>
+            <div class="ds-delta warn" id="dsPendingD">--</div>
+          </div>
+          <div class="ds-card">
+            <div class="ds-label">Active alerts</div>
+            <div class="ds-value alert-val" id="dsAlerts">0</div>
+            <div class="ds-delta" id="dsAlertsD">--</div>
+          </div>
+          <div class="ds-card">
+            <div class="ds-label">Avg. reliability score</div>
+            <div class="ds-value" id="dsReliability">0.82</div>
+            <div class="ds-delta">Fusion of voice, vitals, history</div>
+          </div>
+        </div>
+
+        <!-- Two columns -->
+        <div class="dash-two-col">
+          <!-- Recent patients table -->
+          <div class="dk-card" style="flex:1">
+            <div class="dk-header">
+              <span class="dk-title">Recent patients</span>
+              <button class="dk-link" onclick="goTo('patients')">View all</button>
+            </div>
+            <table class="dk-table">
+              <thead><tr><th>PATIENT</th><th>VILLAGE</th><th>LAST VISIT</th><th>CONSISTENCY</th><th>RISK</th></tr></thead>
+              <tbody id="dashPatientTbody"></tbody>
+            </table>
+          </div>
+          <!-- Right column -->
+          <div style="display:flex;flex-direction:column;gap:16px;min-width:280px">
+            <!-- Sync / AI status -->
+            <div class="dk-card">
+              <div class="dk-title" style="margin-bottom:10px">&#129302; AI Status</div>
+              <div id="dashAIStatus" style="font-size:13px;color:#94a3b8">Running analysis...</div>
+            </div>
+            <!-- Latest alerts -->
+            <div class="dk-card">
+              <div class="dk-header"><span class="dk-title">Latest alerts</span><button class="dk-link" onclick="goTo('safety')">Open</button></div>
+              <div id="dashLatestAlerts" style="font-size:13px;color:#94a3b8">No alerts</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Consultations chart -->
+        <div class="dk-card" style="margin-top:16px">
+          <div class="dk-header"><span class="dk-title">Consultations this week</span><button class="dk-link" onclick="goTo('monitoring')">See trends</button></div>
+          <canvas id="weekChart" height="80"></canvas>
+        </div>
+      </div>
+
+      <!-- ═══ AI ASSISTANT ═══ -->
+      <div class="page" id="page-chat">
+        <div class="chat-layout">
+          <div class="chat-sidebar">
+            <div class="chat-sb-header">
+              <div class="dk-title">Conversations</div>
+              <button class="btn-sm-blue" onclick="newChat()">+ New</button>
+            </div>
+            <div id="chatHistory" class="chat-history-list"></div>
+            <div style="padding:12px;border-top:1px solid #1e3a5f">
+              <div style="font-size:11px;color:#64748b;margin-bottom:6px">&#127758; Language</div>
+              <select id="chatLangSel" class="dk-select" onchange="setChatLang(this.value)">
+                <option value="en">&#127468;&#127463; English</option>
+                <option value="hi">&#127470;&#127475; Hindi</option>
+                <option value="te">&#127470;&#127475; Telugu</option>
+                <option value="ur">&#127477;&#127472; Urdu</option>
+                <option value="ar">&#127480;&#127462; Arabic</option>
+                <option value="fr">&#127467;&#127479; Fran&ccedil;ais</option>
+                <option value="sw">&#127758; Kiswahili</option>
+              </select>
+            </div>
+            <div class="chat-disclaimer">&#9888;&#65039; Amaha provides general wellness information only &mdash; not medical advice.</div>
+          </div>
+          <div class="chat-main">
+            <div class="chat-topbar">
+              <div class="chat-ai-info">
+                <div class="chat-ai-av">&#129302;</div>
+                <div>
+                  <div class="chat-ai-name">Amaha Health Assistant</div>
+                  <div class="chat-ai-status" id="chatStatus">&#9679; Online &mdash; Ready to help</div>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px">
+                <button class="tb-icon-btn" onclick="toggleTTS()" id="ttsBtn" title="Voice responses">&#128266;</button>
+                <button class="tb-icon-btn" onclick="clearChat()" title="Clear">&#128465;</button>
+              </div>
+            </div>
+            <div class="chat-messages" id="chatMessages"></div>
+            <div class="chat-input-area">
+              <div class="quick-chips" id="quickChips">
+                <button onclick="sendQuick('What are symptoms of high blood pressure?')">&#129656; Blood Pressure</button>
+                <button onclick="sendQuick('How can I improve my sleep quality?')">&#128564; Sleep Tips</button>
+                <button onclick="sendQuick('What foods are good for heart health?')">&#129367; Heart Nutrition</button>
+                <button onclick="sendQuick('I have a headache and fever, what should I do?')">&#129298; Symptoms</button>
+              </div>
+              <div id="imagePreviewContainer" class="image-preview-container" style="display:none"></div>
+              <div class="chat-input-row">
+                <button class="voice-btn" id="voiceBtn" onclick="toggleVoice()">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1a4 4 0 014 4v6a4 4 0 01-8 0V5a4 4 0 014-4zm-2 15.9A8 8 0 0019.9 12h1.1a9 9 0 01-9 9v2h-2v-2a9 9 0 01-9-9h1.1A8 8 0 0010 16.9z"/></svg>
+                </button>
+                <button class="image-btn" id="imageBtn" onclick="triggerImageUpload()" title="Attach image">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+                </button>
+                <textarea id="chatInput" placeholder="Type, speak, or paste images..." rows="1" onkeydown="chatKeyDown(event)" oninput="autoResizeTA(this)"></textarea>
+                <button class="send-btn" id="chatSendBtn" onclick="sendMessage()">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <!-- Right panel -->
+          <div class="chat-right-panel" id="chatRightPanel">
+            <div class="crp-section">
+              <div class="crp-label">Reliability score</div>
+              <div class="crp-score" id="chatReliability">0.71 <span class="crp-moderate">Moderate</span></div>
+              <div class="crp-bar"><div class="crp-bar-fill" id="chatRelBar" style="width:71%"></div></div>
+            </div>
+            <div class="crp-section" id="chatSymptomsSection" style="display:none">
+              <div class="crp-label">Symptoms captured</div>
+              <div id="chatSymptomsList" class="crp-chips"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ HEALTH PROFILE ═══ -->
+      <div class="page" id="page-patients">
+        <div class="page-header">
+          <div>
+            <h1 class="page-h1">Health Profile</h1>
+            <p class="page-sub">Patient record, conditions, medicines and visit history</p>
+          </div>
+          <div style="display:flex;gap:10px">
+            <button class="btn-ghost-sm" onclick="openEditPatient()">Edit profile</button>
+            <button class="btn-primary" onclick="openAddPatient()">+ Add patient</button>
+          </div>
+        </div>
+        <div class="pat-tabs-bar">
+          <button class="pt active" data-tab="active" onclick="switchPatientView('active')">&#128100; Active Patients <span class="pt-count" id="activeCount"></span></button>
+          <button class="pt" data-tab="deleted" onclick="switchPatientView('deleted')">&#128465; Recycle Bin <span class="pt-count" id="deletedCount"></span></button>
+        </div>
+        <div class="dk-card" style="margin-top:0">
+          <div style="display:flex;gap:10px;margin-bottom:16px">
+            <div class="search-box" style="flex:1"><svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" style="color:#64748b"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg><input id="patSearch" placeholder="Search patients..." oninput="filterPatients()"></div>
+          </div>
+          <!-- Selected patient detail -->
+          <div id="patDetailArea" style="display:none" class="pat-detail-card">
+            <div class="pat-detail-header">
+              <div class="pat-big-av" id="pdAv">L</div>
+              <div style="flex:1">
+                <div class="pat-big-name" id="pdName">Lakshmi Devi</div>
+                <div class="pat-big-meta" id="pdMeta">Female &middot; 54 years &middot; Kondapalli village</div>
+                <div style="display:flex;gap:8px;margin-top:6px">
+                  <span class="risk-chip high" id="pdRisk">High risk</span>
+                </div>
+              </div>
+              <div class="pat-stats-row">
+                <div class="ps-item"><div class="ps-label">Blood group</div><div class="ps-val">B+</div></div>
+                <div class="ps-item"><div class="ps-label">Height / Weight</div><div class="ps-val" id="pdHW">--</div></div>
+                <div class="ps-item"><div class="ps-label">BMI</div><div class="ps-val" id="pdBMI">--</div></div>
+              </div>
+            </div>
+          </div>
+          <table class="dk-table">
+            <thead><tr><th>Patient</th><th>Age</th><th>Sex</th><th>Location</th><th>Contact</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="patientTbody"></tbody>
+          </table>
+          <div id="patEmpty" class="empty-state" style="display:none"><div class="ei">&#128100;</div><h3>No patients yet</h3><p>Add your first patient</p></div>
+        </div>
+      </div>
+
+      <!-- ═══ VITALS ═══ -->
+      <div class="page" id="page-vitals">
+        <div class="page-header">
+          <div>
+            <h1 class="page-h1">Vitals</h1>
+            <p class="page-sub" id="vitalsPatSub">Select a patient to view vitals</p>
+          </div>
+          <button class="btn-primary" onclick="openAddVital()">+ Record vitals</button>
+        </div>
+        <div style="display:flex;gap:12px;margin-bottom:16px;align-items:center">
+          <label style="color:#94a3b8;font-size:13px">Patient:</label>
+          <select id="vitPatSel" class="dk-select" style="min-width:200px" onchange="loadVitals(this.value)"><option value="">— Select patient —</option></select>
+        </div>
+        <div id="vitalsContent"></div>
+      </div>
+
+      <!-- ═══ ASSESSMENTS ═══ -->
+      <div class="page" id="page-assessments">
+        <div class="page-header">
+          <div>
+            <h1 class="page-h1">Assessments</h1>
+            <p class="page-sub">Structured symptom checks with cross-session consistency scoring</p>
+          </div>
+          <button class="btn-primary" onclick="startAssessmentForSelected()">+ Start assessment</button>
+        </div>
+        <div style="display:flex;gap:12px;margin-bottom:16px;align-items:center">
+          <label style="color:#94a3b8;font-size:13px">Patient:</label>
+          <select id="assPatSel" class="dk-select" style="min-width:200px" onchange="loadAssessments(this.value)"><option value="">— Select patient —</option></select>
+        </div>
+        <div id="assContent"></div>
+      </div>
+
+      <!-- ═══ WEARABLE ═══ -->
+      <div class="page" id="page-wearable">
+        <div class="page-header">
+          <div>
+            <h1 class="page-h1">Wearable Data</h1>
+            <p class="page-sub">Live readings from a low-cost Bluetooth band, weighted by sensor trust</p>
+          </div>
+          <div style="display:flex;gap:10px">
+            <button class="btn-ghost-sm" onclick="quickBluetoothScan()">&#8987; Pair your watch</button>
+            <button class="btn-primary" id="demoModeBtn" onclick="startDemoMode()">&#9654; Start Demo mode</button>
+            <button class="btn-ghost-sm" id="stopDemoBtn" style="display:none;color:#ef4444;border-color:#ef4444" onclick="stopDemoMode()">&#9632; Stop Demo</button>
+          </div>
+        </div>
+
+        <!-- PAIR SCREEN -->
+        <div id="pairScreen">
+          <div class="dk-card" style="margin-bottom:16px;text-align:center;padding:32px">
+            <div style="font-size:48px;margin-bottom:16px">&#8987;</div>
+            <h2 style="color:white;margin-bottom:8px">Connect your smartwatch</h2>
+            <p style="color:#64748b;font-size:14px;margin-bottom:24px">Pair a Bluetooth device to get real-time heart rate, SpO&#8322;, steps and sleep data.</p>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;max-width:600px;margin:0 auto 24px">
+              <div class="device-option" onclick="selectDevice('fitbit')">
+                <div class="dev-icon">&#8987;</div>
+                <div class="dev-name">Fitbit</div>
+                <div class="dev-status ok">Ready to connect</div>
+                <div class="dev-desc">Fitbit Sense, Versa 3/4, Charge 5</div>
+              </div>
+              <div class="device-option" onclick="selectDevice('google')">
+                <div class="dev-icon">&#8987;</div>
+                <div class="dev-name">Google Fit / Wear OS</div>
+                <div class="dev-status ok">Ready to connect</div>
+                <div class="dev-desc">Pixel Watch, Galaxy Watch (Wear OS)</div>
+              </div>
+              <div class="device-option" onclick="selectDevice('ble')">
+                <div class="dev-icon">&#9316;</div>
+                <div class="dev-name">BLE Smartwatch</div>
+                <div class="dev-status warn">Bluetooth required</div>
+                <div class="dev-desc">Any BLE heart rate band</div>
+              </div>
+              <div class="device-option" onclick="selectDevice('samsung')">
+                <div class="dev-icon">&#8987;</div>
+                <div class="dev-name">Samsung Health</div>
+                <div class="dev-status ok">Ready to connect</div>
+                <div class="dev-desc">Galaxy Watch 4/5/6, Galaxy Fit</div>
+              </div>
+            </div>
+            <div style="border-top:1px solid #1e3a5f;padding-top:20px">
+              <p style="color:#64748b;font-size:13px;margin-bottom:14px">Don't have a watch right now? Use Demo mode to see how live data looks.</p>
+              <button class="btn-primary" onclick="startDemoMode()" style="padding:12px 32px">&#9654; Start Demo Mode</button>
+            </div>
+          </div>
+          <div id="pairingSteps" style="display:none">
+            <div class="dk-card">
+              <div class="dk-header">
+                <div class="dk-title" id="pairingDeviceName">Pairing device</div>
+                <button class="btn-ghost-sm" onclick="cancelPairing()">Cancel</button>
+              </div>
+              <div id="pairingStepsList"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LIVE DATA (shown during demo/real mode) -->
+        <div id="liveDataSection" style="display:none">
+          <div class="dk-card" style="margin-bottom:16px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+              <div style="display:flex;align-items:center;gap:14px">
+                <div style="font-size:28px">&#8987;</div>
+                <div>
+                  <div style="font-weight:600;color:white">Fitness band &middot; BLE</div>
+                  <div style="font-size:12px;color:#64748b" id="wearablePatName">Demo mode</div>
+                  <div style="font-size:12px;margin-top:4px"><span class="online-dot"></span> <span id="wearableStatus">Connected &middot; streaming</span></div>
+                </div>
+              </div>
+              <div class="dk-card" style="background:#0d1b2a;padding:14px 20px;min-width:220px">
+                <div style="font-size:11px;color:#64748b;margin-bottom:4px">Sensor trust score &nbsp;&nbsp;&nbsp; Frugal Sensor Trust Protocol</div>
+                <div style="font-size:22px;font-weight:800;color:#f59e0b">0.74 <span style="font-size:13px">Usable, weighted down</span></div>
+                <div style="font-size:11px;color:#64748b;margin-top:4px">Based on reading variance and motion artefacts over last 30 min.</div>
+              </div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px">
+            <div class="dk-card" style="text-align:center"><div style="font-size:11px;color:#64748b">Heart rate</div><div style="font-size:28px;font-weight:800;color:white" id="wHR">--</div><div style="font-size:11px;color:#64748b">bpm</div></div>
+            <div class="dk-card" style="text-align:center"><div style="font-size:11px;color:#64748b">SpO&#8322;</div><div style="font-size:28px;font-weight:800;color:white" id="wSPO">--</div><div style="font-size:11px;color:#64748b">%</div></div>
+            <div class="dk-card" style="text-align:center"><div style="font-size:11px;color:#64748b">Steps today</div><div style="font-size:28px;font-weight:800;color:white" id="wSteps">--</div></div>
+            <div class="dk-card" style="text-align:center"><div style="font-size:11px;color:#64748b">Sleep last night</div><div style="font-size:28px;font-weight:800;color:white" id="wSleep">5h 10m</div></div>
+          </div>
+          <div class="dk-card">
+            <div class="dk-header">
+              <span class="dk-title">Heart rate &middot; last 60 minutes</span>
+              <div style="font-size:12px;color:#64748b"><span style="color:#3b82f6">&mdash;</span> Reading &nbsp; <span style="color:#f59e0b">&#11044;</span> Low-trust sample</div>
+            </div>
+            <canvas id="wearableChart" height="100"></canvas>
+            <div id="wearableFeed" style="margin-top:12px"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="page" id="page-monitoring">
+        <div class="page-header">
+          <div>
+            <h1 class="page-h1">Trends</h1>
+            <p class="page-sub" id="trendsSub">Select a patient to view trends</p>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="dk-period-btn active" onclick="setTrendPeriod(7,this)">7 days</button>
+            <button class="dk-period-btn" onclick="setTrendPeriod(30,this)">30 days</button>
+            <button class="dk-period-btn" onclick="setTrendPeriod(90,this)">90 days</button>
+            <button class="dk-period-btn" onclick="setTrendPeriod(365,this)">1 year</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;margin-bottom:16px;align-items:center">
+          <label style="color:#94a3b8;font-size:13px">Patient:</label>
+          <select id="monPatSel" class="dk-select" style="min-width:200px" onchange="loadMonitoring(this.value)"><option value="">— Select patient —</option></select>
+        </div>
+        <div id="monContent"></div>
+      </div>
+
+      <!-- ═══ AI INSIGHTS ═══ -->
+      <div class="page" id="page-ml">
+        <div class="page-header">
+          <div>
+            <h1 class="page-h1">AI Insights <span class="nb ml" style="font-size:12px;vertical-align:middle">ML</span></h1>
+            <p class="page-sub">Model findings across your patients</p>
+          </div>
+          <button class="btn-ghost-sm" onclick="exportMLReport()">Export report</button>
+        </div>
+        <div style="display:flex;gap:12px;margin-bottom:16px;align-items:center">
+          <label style="color:#94a3b8;font-size:13px">Patient:</label>
+          <select id="mlPatSel" class="dk-select" style="min-width:200px" onchange="loadMLInsights(this.value)"><option value="">— Select patient —</option></select>
+          <button class="btn-primary" onclick="loadMLInsights(document.getElementById('mlPatSel').value)">Run AI Analysis</button>
+        </div>
+        <div id="mlContent">
+          <div class="empty-state"><div class="ei">&#129302;</div><h3>Select a patient to run AI analysis</h3><p>LSTM anomaly detection &middot; GRU health score &middot; RNN symptom patterns</p></div>
+        </div>
+      </div>
+
+      <!-- ═══ ALERTS ═══ -->
+      <div class="page" id="page-safety">
+        <div class="page-header">
+          <div>
+            <h1 class="page-h1">Alerts</h1>
+            <p class="page-sub" id="alertsSubtitle">3 open &middot; 1 critical needs action today</p>
+          </div>
+          <button class="btn-ghost-sm" onclick="loadSafety()">Mark all as read</button>
+        </div>
+        <!-- Filter tabs -->
+        <div style="display:flex;gap:8px;margin-bottom:16px">
+          <button class="alert-filter-btn active" onclick="filterAlerts('all',this)">All <span id="alertCountAll">0</span></button>
+          <button class="alert-filter-btn" onclick="filterAlerts('critical',this)">Critical <span id="alertCountCrit">0</span></button>
+          <button class="alert-filter-btn" onclick="filterAlerts('warning',this)">Warning <span id="alertCountWarn">0</span></button>
+          <button class="alert-filter-btn" onclick="filterAlerts('info',this)">Info <span id="alertCountInfo">0</span></button>
+        </div>
+        <div class="dk-card" style="margin-bottom:16px">
+          <div class="dk-title" style="margin-bottom:12px">&#128737; Run Safety Check</div>
+          <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+            <div class="fg" style="flex:1;min-width:160px"><label>Patient</label><select class="dk-select" id="safePatSel"><option value="">— Select —</option></select></div>
+            <div class="fg" style="flex:1;min-width:120px"><label>Field</label><input class="dk-input" id="safeField" placeholder="e.g. heart_rate"></div>
+            <div class="fg" style="min-width:100px"><label>Value</label><input class="dk-input" id="safeValue" type="number" placeholder="120"></div>
+            <button class="btn-primary" onclick="runSafetyQuick()">Check</button>
+          </div>
+        </div>
+        <div id="alertsPanel"></div>
+      </div>
+
+      <!-- ═══ SETTINGS ═══ -->
+      <div class="page" id="page-settings">
+        <div class="page-header"><h1 class="page-h1">Settings</h1><p class="page-sub">Account, language, notifications and offline sync</p><button class="btn-primary">Save changes</button></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="dk-card">
+            <div class="dk-title" style="margin-bottom:16px">Account</div>
+            <div style="display:flex;gap:12px;align-items:center;margin-bottom:16px">
+              <div class="sb-avatar" id="settingsAvatar" style="width:48px;height:48px;font-size:20px">T</div>
+              <div><div style="color:white;font-weight:600" id="settingsName">User</div><div style="color:#64748b;font-size:12px">Health Worker &middot; Kondapalli PHC</div></div>
+            </div>
+            <div class="fg"><label>Full name</label><input class="dk-input" id="settFullName" placeholder="Your name"></div>
+            <div class="fg"><label>Mobile number</label><input class="dk-input" placeholder="+91 [YOUR NUMBER]"></div>
+            <div class="fg"><label>Assigned villages</label><input class="dk-input" placeholder="Kondapalli, Gollapudi, Ibrahimpatnam"></div>
+          </div>
+          <div class="dk-card">
+            <div class="dk-title" style="margin-bottom:16px">Language and units</div>
+            <div class="fg"><label>App language</label><select class="dk-select"><option>English</option><option>Telugu</option><option>Hindi</option></select></div>
+            <div class="fg"><label>Default patient language</label><select class="dk-select"><option>English</option><option>Telugu</option><option>Hindi</option></select></div>
+            <div class="fg"><label>Temperature unit</label><select class="dk-select"><option>&deg;C Celsius</option><option>&deg;F Fahrenheit</option></select></div>
+          </div>
+          <div class="dk-card">
+            <div class="dk-title" style="margin-bottom:16px">Notifications</div>
+            <div class="toggle-row"><div><div style="color:white;font-size:13px">Critical alerts</div><div style="color:#64748b;font-size:11px">Sound and vibration, even offline</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="toggle-row"><div><div style="color:white;font-size:13px">Cluster warnings</div><div style="color:#64748b;font-size:11px">When the model spots a local outbreak</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="toggle-row"><div><div style="color:white;font-size:13px">Daily summary SMS</div><div style="color:#64748b;font-size:11px">Sent at 7 PM</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+          </div>
+          <div class="dk-card">
+            <div class="dk-title" style="margin-bottom:16px">Offline and sync</div>
+            <div class="toggle-row"><div><div style="color:white;font-size:13px">Connectivity-timed sync</div><div style="color:#64748b;font-size:11px">Upload in predicted network windows, urgent first</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="toggle-row"><div><div style="color:white;font-size:13px">Sync audio on Wi-Fi only</div><div style="color:#64748b;font-size:11px">Saves mobile data</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><div style="color:#64748b;font-size:12px">Last synced: Yesterday, 6:42 PM &middot; 7 records waiting</div><button class="btn-ghost-sm">Sync now</button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ PRIVACY ═══ -->
+            <div class="page" id="page-privacy">
+        <div class="page-header">
+          <h1 class="page-h1">Privacy</h1>
+          <p class="page-sub">Consent, data sharing and who accessed patient records</p>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px">
+          <div class="dk-card" style="text-align:center">
+            <div style="color:#64748b;font-size:12px;margin-bottom:4px">Data on this device</div>
+            <div style="color:#10b981;font-size:16px;font-weight:700">Encrypted (AES-256)</div>
+          </div>
+          <div class="dk-card" style="text-align:center">
+            <div style="color:#64748b;font-size:12px;margin-bottom:4px">Patients with consent</div>
+            <div style="color:white;font-size:16px;font-weight:700" id="privConsent">-- of --</div>
+          </div>
+          <div class="dk-card" style="text-align:center">
+            <div style="color:#64748b;font-size:12px;margin-bottom:4px">Voice recordings kept</div>
+            <div style="color:white;font-size:16px;font-weight:700">30 days, then deleted</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="dk-card">
+            <div class="dk-title" style="margin-bottom:16px">Data sharing</div>
+            <div class="toggle-row">
+              <div><div style="color:white;font-size:13px">Share referrals with PHC doctor</div><div style="color:#64748b;font-size:11px">Needed for referral notes</div></div>
+              <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div class="toggle-row">
+              <div><div style="color:white;font-size:13px">Anonymised data for model improvement</div><div style="color:#64748b;font-size:11px">Names and IDs removed</div></div>
+              <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div class="toggle-row">
+              <div><div style="color:white;font-size:13px">Store raw voice audio</div><div style="color:#64748b;font-size:11px">Off keeps only extracted biomarkers</div></div>
+              <div class="toggle" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div class="toggle-row">
+              <div><div style="color:white;font-size:13px">Share wearable data with family</div><div style="color:#64748b;font-size:11px">Per patient, with their consent</div></div>
+              <div class="toggle" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div style="display:flex;gap:10px;margin-top:16px">
+              <button class="btn-ghost-sm">Export my data</button>
+              <button class="btn-ghost-sm" style="color:#ef4444;border-color:#ef4444">Delete a patient's data</button>
+            </div>
+          </div>
+          <div class="dk-card">
+            <div class="dk-title" style="margin-bottom:12px">Access log</div>
+            <div class="access-log-item">
+              <div style="display:flex;justify-content:space-between">
+                <div style="color:white;font-size:13px" id="accessLogUser">Tree viewed records</div>
+                <div style="color:#64748b;font-size:11px">9:10 AM</div>
+              </div>
+              <div style="color:#64748b;font-size:11px">This device</div>
+            </div>
+            <div class="access-log-item">
+              <div style="display:flex;justify-content:space-between">
+                <div style="color:white;font-size:13px">Dr. (PHC) opened referral #R-0311</div>
+                <div style="color:#64748b;font-size:11px">Yesterday</div>
+              </div>
+              <div style="color:#64748b;font-size:11px">PHC web portal</div>
+            </div>
+            <div class="access-log-item">
+              <div style="display:flex;justify-content:space-between">
+                <div style="color:white;font-size:13px">Consent recorded &mdash; Sita Bai</div>
+                <div style="color:#64748b;font-size:11px">2 Dec</div>
+              </div>
+              <div style="color:#64748b;font-size:11px">Thumbprint + voice confirmation</div>
+            </div>
+            <div class="access-log-item">
+              <div style="display:flex;justify-content:space-between">
+                <div style="color:white;font-size:13px">Anonymised batch uploaded</div>
+                <div style="color:#64748b;font-size:11px">1 Dec</div>
+              </div>
+              <div style="color:#64748b;font-size:11px">38 records, no identifiers</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    <!-- /pages -->
+  </main>
+
+
+<!-- TOAST -->
+<div id="toastContainer" class="toast-container"></div>
+
+<!-- LOGOUT MODAL -->
+<div id="logoutModal" class="modal-overlay">
+  <div class="dk-modal">
+    <div class="modal-header">
+      <h3 style="font-size:16px;font-weight:700;color:white;margin:0">Confirm Logout</h3>
+      <button class="modal-close" onclick="closeModal('logoutModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:#94a3b8;font-size:14px;line-height:1.6">Are you sure you want to sign out? You'll need to log back in to access the system.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost-sm" onclick="closeModal('logoutModal')">Cancel</button>
+      <button class="btn-primary" onclick="doLogout()" style="background:#ef4444">Sign Out</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/api.js?v=1796283544"></script>
+<script src="/static/js/chat.js?v=1796283544"></script>
+<script src="/static/js/app.js?v=1796283544"></script>
+</body>
+</html>

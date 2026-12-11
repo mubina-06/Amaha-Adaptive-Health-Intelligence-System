@@ -1,0 +1,90 @@
+% ============================================================
+%  Section: Research Gap and Contributions
+% ============================================================
+\section{Research Gap and Contributions}
+\label{sec:gap}
+
+\subsection{Research Gap}
+\label{sec:gap_analysis}
+
+The reviewed literature reveals the following specific gaps that this work
+addresses:
+
+\begin{enumerate}[label=\textbf{G\arabic*}.]
+  \item \textbf{Absence of data-quality-aware adaptive acquisition in mHealth
+  prototypes.}  Existing adaptive acquisition frameworks~\cite{janisch2019classification,
+  shim2018joint,kachuee2019opportunistic} operate on clean tabular data with
+  known feature availability.  No published mHealth prototype jointly models
+  data quality, acquisition cost, patient burden, and information gain in a
+  single acquisition objective when deciding which question to ask next
+  within a mobile health workflow.
+
+  \item \textbf{Siloed safety and analysis pipelines.}  Most reviewed systems
+  either implement safety rules or implement analytics, but do not explicitly
+  specify that the safety component operates \emph{independently} and
+  \emph{before} the adaptive questioning loop, with the ability to interrupt
+  it.  Systems that route emergency presentations through standard analysis
+  introduce unnecessary latency.
+
+  \item \textbf{Lack of three-way uncertainty decisions.}  Selective
+  prediction theory~\cite{geifman2017selective} supports abstention, but
+  published mHealth systems predominantly force a binary
+  normal/abnormal output without an explicit abstain option tied to a
+  measurable uncertainty threshold.
+
+  \item \textbf{Fusion without modality-level reliability weights derived at
+  runtime.}  Attention-based fusion methods~\cite{huang2020fusion} learn
+  implicit quality weights during training.  No lightweight, training-free
+  reliability weighting scheme combining completeness, recency, and source
+  attribution has been proposed for resource-constrained mHealth backends.
+
+  \item \textbf{Limited open-source, end-to-end prototype implementations.}
+  Most papers present algorithmic contributions without a complete
+  implementable system; rural deployment evidence is especially thin.
+\end{enumerate}
+
+\subsection{Research Contributions}
+\label{sec:contributions}
+
+Amaha addresses the above gaps through the following contributions:
+
+\begin{enumerate}[label=\textbf{C\arabic*}.]
+  \item \textbf{Safety-constrained adaptive information acquisition.}  A
+  heuristic acquisition objective that jointly weights expected information
+  gain, acquisition cost, and patient burden, operating only over actions that
+  have passed safety pre-screening.  This is the central contribution.
+  \emph{Status: formulated and implemented as a heuristic approximation; exact
+  Bayesian information gain is proposed as future work.}
+
+  \item \textbf{Reliability-aware multimodal fusion.}  A runtime weighting
+  scheme that penalises missing values, stale observations, and
+  source-unattributed data before fusing information across modalities.
+  \emph{Status: implemented as a heuristic quality scoring service.}
+
+  \item \textbf{Uncertainty-driven three-way assessment.}  An
+  ASSESS/ACQUIRE/ABSTAIN decision layer tied to explicit uncertainty estimates
+  derived from data completeness and reliability scores.
+  \emph{Status: implemented; probabilistic calibration is future work.}
+
+  \item \textbf{Personalized trend monitoring.}  Longitudinal tracking of
+  patient-specific statistical baselines, reporting deviations as
+  individual-normalised scores.
+  \emph{Status: descriptive statistics implemented; full baseline
+  personalisation requires sufficient longitudinal history.}
+
+  \item \textbf{Wearable and environmental context integration.}  Health
+  Connect read scaffolding on Android and Open-Meteo weather API integration
+  provide context beyond patient-reported symptoms.
+  \emph{Status: scaffolded; full wearable processing pipeline is future work.}
+
+  \item \textbf{An open research evaluation framework.}  A reproducible
+  protocol comparing fixed and adaptive acquisition on identical synthetic
+  cases, measuring software-behavioral metrics including question count,
+  acquisition cost, missing information rate, and abstention rate.
+  \emph{Status: methodology defined; experimental results pending.}
+\end{enumerate}
+
+\noindent
+Every contribution is bounded to what is \emph{actually implemented} in the
+Amaha backend and Android client.  Claims that exceed the implementation are
+explicitly labelled as proposed or future work.

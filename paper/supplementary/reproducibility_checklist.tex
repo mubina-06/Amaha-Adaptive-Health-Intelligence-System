@@ -1,0 +1,39 @@
+% ============================================================
+%  Reproducibility Checklist
+% ============================================================
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs,tabularx,array,enumitem,xcolor,hyperref}
+\definecolor{pending}{RGB}{180,0,0}
+\title{\textbf{Reproducibility Checklist}\\Amaha: Adaptive Health Intelligence System}
+\author{[Authors withheld]}
+\date{}
+\begin{document}
+\maketitle
+
+\begin{tabular}{p{9cm} l l}
+\toprule
+\textbf{Item} & \textbf{Status} & \textbf{Location} \\
+\midrule
+Random seed specified & \checkmark & Table~9 (seed=42) \\
+Dataset generation script provided & \checkmark & \texttt{scripts/generate\_eval\_cases.py} \\
+Train/val/test split described & \checkmark & \S\ref{sec:expsetup} \\
+Patient-level separation stated & \checkmark & \S\ref{sec:expsetup} \\
+Hyperparameters ($\lambda,\gamma,\tau_1,\tau_2$) listed & \checkmark & Table~9 \\
+Algorithm pseudocode provided & \checkmark & Algorithms 1--8 \\
+Environment specification & \checkmark & Table~9 \\
+Statistical tests named & \checkmark & \S\ref{sec:expsetup} \\
+Effect size measure stated & \checkmark & Equation~(\ref{eq:cohend}) \\
+CI method described & \checkmark & \S\ref{sec:expsetup} \\
+Experimental results filled & \color{pending}PENDING & \S\ref{sec:results} \\
+Human-subject ethics approval & N/A (synthetic only) & \S\ref{sec:ethics} \\
+Real patient data used & No & \S\ref{sec:dataset} \\
+Fabricated results & No & All result cells marked [PENDING] \\
+Clinical validation claimed & No & Disclaimer throughout \\
+Backend code publicly available & \checkmark & GitHub (planned) \\
+LaTeX source provided & \checkmark & This submission \\
+\bottomrule
+\end{tabular}
+
+\end{document}

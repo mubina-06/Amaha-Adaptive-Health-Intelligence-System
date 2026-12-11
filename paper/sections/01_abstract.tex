@@ -1,0 +1,61 @@
+% ============================================================
+%  Section: Abstract
+% ============================================================
+\begin{abstract}
+
+\noindent
+Access to timely, personalized health information remains unequal in rural
+and resource-constrained environments, where infrastructure limitations,
+intermittent connectivity, and scarce clinical personnel impose particular
+burdens on community health monitoring. Conventional rule-based or fixed-form
+health-screening tools ask every user the same predetermined questions,
+regardless of the information already available, leading to redundant data
+collection, elevated patient burden, and neglect of individual health context.
+
+This paper presents the Adaptive Health Intelligence System~(Amaha), a
+research prototype framework for multimodal, safety-constrained,
+uncertainty-aware health monitoring.  The system integrates patient-reported
+symptoms, structured medical history, wearable physiological observations
+(heart rate, blood oxygen saturation, blood pressure, body temperature), and
+environmental context derived from open weather APIs.  A heuristic
+quality-scoring module evaluates each incoming observation for completeness,
+recency, and source reliability before it enters downstream processing.  An
+independently operating safety-screening component applies administrator-configured
+threshold rules to detect warning conditions and can interrupt the standard
+assessment workflow to issue immediate alerts.  Central to the proposed design
+is a \emph{safety-constrained adaptive information acquisition} mechanism that
+selects the next most informative question or measurement request by
+maximising a weighted trade-off between expected information gain, acquisition
+cost, and patient burden—formulated as a heuristic approximation of a
+Bayesian information-gain objective.  An uncertainty-aware decision layer
+routes each assessment to one of three outcomes: \textsc{Assess} (sufficient
+evidence to report a summary), \textsc{Acquire} (further information
+required), or \textsc{Abstain} (uncertainty too high for a reliable summary).
+Personalized trend monitoring tracks longitudinal deviations from
+patient-specific statistical baselines.
+
+The backend is implemented in Python~3.12 with FastAPI, SQLAlchemy~2.x, and
+SQLite.  An Android client built with Kotlin and Jetpack Compose provides the
+patient-facing interface.  Evaluation methodology compares a fixed-question
+baseline with the adaptive acquisition strategy across software-behavioral
+metrics including average questions per assessment, acquisition cost, missing
+information rate, and abstention rate.  Actual experimental results are
+pending completion of reproducible evaluation runs; placeholder tables and
+their required data formats are provided.
+
+The system is explicitly a research prototype for health-information
+organisation and monitoring.  It has not been established as a clinically
+validated medical device and must not be used as a substitute for professional
+diagnosis, treatment, or emergency care.  Contributions include a
+safety-constrained adaptive acquisition objective, a reliability-aware fusion
+heuristic, an uncertainty-driven three-way decision mechanism, and an open
+research evaluation framework for comparing fixed and adaptive information
+acquisition.
+
+\medskip
+\noindent\textbf{Keywords:} Adaptive information acquisition; multimodal
+health monitoring; uncertainty-aware assessment; safety constraints; rural
+healthcare; wearable sensing; personalized monitoring; FastAPI; Android
+health application.
+
+\end{abstract}

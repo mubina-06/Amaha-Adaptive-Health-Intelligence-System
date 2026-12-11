@@ -1,0 +1,56 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+
+# Local databases and health data
+*.db
+*.sqlite
+*.sqlite3
+datasets/*
+!datasets/.gitkeep
+
+# Test, lint, and coverage output
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Logs and generated artifacts
+*.log
+artifacts/
+*.model
+*.onnx
+*.pt
+*.pth
+
+# Android/Gradle generated files
+.gradle/
+**/build/
+local.properties
+*.iml
+
+# IDE and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

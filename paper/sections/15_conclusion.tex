@@ -1,0 +1,68 @@
+% ============================================================
+%  Section: Conclusion and Future Work
+% ============================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+This paper presented Amaha, the Adaptive Health Intelligence System—a
+research prototype framework for multimodal, safety-constrained,
+uncertainty-aware health monitoring intended for rural and
+resource-constrained environments.
+
+The central contribution is a \emph{safety-constrained adaptive information
+acquisition} mechanism that selects the next most informative question or
+measurement by maximising a heuristic objective balancing information gain,
+acquisition cost, and patient burden.  Unlike fixed-form questionnaires, the
+adaptive policy tailors each assessment session to the information already
+available, reducing redundant data collection and patient effort.
+
+Four supporting contributions strengthen the framework: (i)~reliability-aware
+multimodal fusion, which weights each observation by a data quality score
+reflecting completeness, recency, and source attribution; (ii)~an
+uncertainty-driven three-way decision mechanism~(ASSESS/ACQUIRE/ABSTAIN) that
+abstains from reporting a summary when evidence is insufficient, rather than
+issuing an overconfident output; (iii)~an independent safety screening
+component that operates before the adaptive loop and can interrupt it
+immediately upon detecting a threshold violation; and (iv)~personalized trend
+monitoring that tracks longitudinal deviations from patient-specific
+statistical baselines.
+
+The system is implemented as a FastAPI Python backend with SQLAlchemy
+persistence and an Android Kotlin/Jetpack Compose client.  An open evaluation
+framework is defined for reproducible comparison of fixed and adaptive
+information acquisition strategies on synthetic cases.  Actual experimental
+results are pending completion of the evaluation pipeline; all result tables
+and graph structures are prepared as clearly labelled placeholders.
+
+Amaha is explicitly a research prototype.  It has not been validated as a
+clinical tool, does not contain a trained ML model, and has not been tested
+with real patient data.  Its value lies in demonstrating a principled,
+implementable framework that integrates five design improvements—data quality
+awareness, adaptive acquisition, independent safety overrides, uncertainty
+abstention, and personalised baselines—within a single lightweight system
+suitable for rural mHealth deployment.
+
+Future work will pursue Bayesian information-gain computation, human-subject
+usability evaluation with community health workers, real wearable integration,
+offline-first Android synchronisation, and IRB-approved collection of a
+real observational dataset to validate the personalised monitoring module.
+
+\section*{Acknowledgements}
+
+The authors thank the open-source communities behind FastAPI, Pydantic,
+SQLAlchemy, Android Jetpack, Open-Meteo, and the \LaTeX\ packages used in
+this manuscript.
+
+\appendix
+
+\section{Notation Reference}
+\label{app:notation}
+
+All mathematical symbols are defined in \cref{tab:notation} in
+\cref{sec:math}.
+
+\section{System Component Reference}
+\label{app:components}
+
+All system components are described in \cref{tab:components} in
+\cref{sec:architecture}.

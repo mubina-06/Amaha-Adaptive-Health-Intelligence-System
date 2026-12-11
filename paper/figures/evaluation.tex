@@ -1,0 +1,158 @@
+% ============================================================
+%  figures/evaluation.tex
+%  Placeholder graphs for experimental results
+%  All graphs are clearly labeled as PENDING
+% ============================================================
+
+% ---- Shared pgfplots style --------------------------------
+\pgfplotsset{
+  pending style/.style={
+    width=0.85\linewidth,
+    height=5cm,
+    xlabel style={font=\small},
+    ylabel style={font=\small},
+    tick label style={font=\footnotesize},
+    legend style={font=\footnotesize},
+    grid=major,
+    grid style={dashed, gray!30},
+    title style={font=\small\bfseries, color=pending}
+  }
+}
+
+% ===========================================================
+%  Graph 1 – Question Count per Assessment (placeholder)
+% ===========================================================
+\begin{tikzpicture}
+\begin{axis}[
+  pending style,
+  title={[PENDING] Questions per Assessment: Fixed vs.\ Adaptive},
+  xlabel={Number of Questions},
+  ylabel={Fraction of Assessments},
+  xmin=0, xmax=10, ymin=0, ymax=1,
+  xtick={0,1,...,10},
+  legend entries={Fixed, Adaptive},
+  legend pos=north east
+]
+% Placeholder bars — no data
+\addplot[gray!60, dashed] coordinates {(0,0)(0,0)};
+\addplot[blue!60, dashed] coordinates {(0,0)(0,0)};
+\node[align=center, font=\small\bfseries, color=pending]
+     at (axis cs:5,0.5) {[EXPERIMENTAL RESULTS PENDING]\\Data format: (questions, fraction)\\Source: synthetic evaluation};
+\end{axis}
+\end{tikzpicture}
+
+% ===========================================================
+%  Graph 2 – Acquisition Cost Comparison (placeholder)
+% ===========================================================
+\begin{tikzpicture}
+\begin{axis}[
+  pending style,
+  title={[PENDING] Acquisition Cost per Assessment},
+  xlabel={Strategy},
+  ylabel={Mean Normalised Cost},
+  symbolic x coords={Fixed, Adaptive},
+  xtick=data,
+  ymin=0, ymax=1,
+  ybar, bar width=1cm
+]
+\addplot[gray!60, fill=gray!40] coordinates {(Fixed,0)(Adaptive,0)};
+\node[align=center, font=\small\bfseries, color=pending]
+     at (axis cs:Fixed,0.5) {[PENDING]};
+\end{axis}
+\end{tikzpicture}
+
+% ===========================================================
+%  Graph 3 – Data Quality Distribution (placeholder)
+% ===========================================================
+\begin{tikzpicture}
+\begin{axis}[
+  pending style,
+  title={[PENDING] Observation Quality Score Distribution},
+  xlabel={Quality Score $q_i$},
+  ylabel={Count},
+  xmin=0, xmax=1,
+  ymin=0, ymax=100,
+  xtick={0, 0.2, 0.4, 0.6, 0.8, 1.0}
+]
+\addplot[blue!50, fill=blue!20, dashed] coordinates {(0,0)(1,0)};
+\node[align=center, font=\small\bfseries, color=pending]
+     at (axis cs:0.5,50) {[EXPERIMENTAL RESULTS PENDING]\\Bins: [0,0.2), [0.2,0.4), [0.4,0.6), [0.6,0.8), [0.8,1.0]};
+\end{axis}
+\end{tikzpicture}
+
+% ===========================================================
+%  Graph 4 – Uncertainty Distribution (placeholder)
+% ===========================================================
+\begin{tikzpicture}
+\begin{axis}[
+  pending style,
+  title={[PENDING] Assessment Uncertainty Distribution},
+  xlabel={Uncertainty $U_t$},
+  ylabel={Fraction of Assessments},
+  xmin=0, xmax=1,
+  ymin=0, ymax=1,
+  xtick={0, 0.3, 0.7, 1.0}
+]
+\addplot[blue!50, fill=blue!20, dashed] coordinates {(0,0)(1,0)};
+\addplot[red!70, dashed, thick] coordinates {(0.3,0)(0.3,1)};
+\addplot[orange!80, dashed, thick] coordinates {(0.7,0)(0.7,1)};
+\node[font=\scriptsize, color=red!70]    at (axis cs:0.3,0.9) {$\tau_1$};
+\node[font=\scriptsize, color=orange!80] at (axis cs:0.7,0.9) {$\tau_2$};
+\node[align=center, font=\small\bfseries, color=pending]
+     at (axis cs:0.5,0.5) {[EXPERIMENTAL RESULTS PENDING]};
+\end{axis}
+\end{tikzpicture}
+
+% ===========================================================
+%  Graph 5 – Information Gain over Acquisition Steps (placeholder)
+% ===========================================================
+\begin{tikzpicture}
+\begin{axis}[
+  pending style,
+  title={[PENDING] Heuristic Information Gain per Acquisition Step},
+  xlabel={Acquisition Step $t$},
+  ylabel={Mean $\widehat{IG}(a^* \mid s_t)$},
+  xmin=1, xmax=8, ymin=0, ymax=1,
+  xtick={1,...,8}
+]
+\addplot[blue!60, dashed] coordinates {(1,0)(8,0)};
+\node[align=center, font=\small\bfseries, color=pending]
+     at (axis cs:4.5,0.5) {[EXPERIMENTAL RESULTS PENDING]\\Expected: decreasing marginal gain};
+\end{axis}
+\end{tikzpicture}
+
+% ===========================================================
+%  Graph 6 – Ablation Study (placeholder)
+% ===========================================================
+\begin{tikzpicture}
+\begin{axis}[
+  pending style,
+  title={[PENDING] Ablation Study: Mean Questions per Assessment},
+  symbolic x coords={Full,No-Reliability,No-Adaptive,No-Abstain,No-Safety},
+  xtick=data, x tick label style={rotate=30, anchor=east, font=\scriptsize},
+  ylabel={Mean Questions}, ymin=0, ymax=10,
+  ybar, bar width=0.6cm
+]
+\addplot[blue!60, fill=blue!30] coordinates
+  {(Full,0)(No-Reliability,0)(No-Adaptive,0)(No-Abstain,0)(No-Safety,0)};
+\node[align=center, font=\small\bfseries, color=pending]
+     at (axis cs:Full,5) {[EXPERIMENTAL RESULTS PENDING]};
+\end{axis}
+\end{tikzpicture}
+
+% ===========================================================
+%  Graph 7 – Processing Time Comparison (placeholder)
+% ===========================================================
+\begin{tikzpicture}
+\begin{axis}[
+  pending style,
+  title={[PENDING] Processing Time per Assessment (ms)},
+  symbolic x coords={Fixed, Adaptive},
+  xtick=data, ymin=0, ymax=500,
+  ylabel={Time (ms)}, ybar, bar width=1cm
+]
+\addplot[gray!60, fill=gray!40] coordinates {(Fixed,0)(Adaptive,0)};
+\node[align=center, font=\small\bfseries, color=pending]
+     at (axis cs:Fixed,250) {[PENDING]};
+\end{axis}
+\end{tikzpicture}

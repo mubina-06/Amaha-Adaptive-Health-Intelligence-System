@@ -1,0 +1,198 @@
+% ============================================================
+%  Tables: dataset characteristics, experimental config,
+%          evaluation metrics, results (pending), ablation, stats
+% ============================================================
+
+% ---- Table 8: Dataset Characteristics ---------------------
+\begin{table}[H]
+\centering
+\small
+\caption{Synthetic evaluation dataset characteristics.}
+\label{tab:dataset}
+\begin{tabularx}{\linewidth}{l X}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Dataset type         & Synthetically generated (no real patient data) \\
+Generation script    & \texttt{scripts/generate\_eval\_cases.py} \\
+Random seed          & 42 \\
+Total cases          & [PENDING — to be set at evaluation time] \\
+Stratification       & Completeness ratio $\rho_0 \in \{0.0, 0.25, 0.5, 0.75, 1.0\}$ \\
+Cases per stratum     & Equal representation \\
+Modalities per case  & Up to $M$ (11 numeric + 3 categorical) \\
+Quality score range  & $q_i \in \{0.4, 0.6, 0.7, 0.9, 1.0\}$ (discretised) \\
+Split                & 60\% train / 20\% val / 20\% test (patient-level) \\
+Ground-truth label   & Derived deterministically from uncertainty formula \\
+Ethics note          & No real patient records; no IRB required for synthetic data \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---- Table 9: Experimental Configuration ------------------
+\begin{table}[H]
+\centering
+\small
+\caption{Experimental environment configuration.}
+\label{tab:expconfig}
+\begin{tabularx}{\linewidth}{l X}
+\toprule
+\textbf{Parameter} & \textbf{Value} \\
+\midrule
+Operating system     & Windows 11 (evaluation) \\
+Python version       & 3.12 \\
+Backend framework    & FastAPI 0.111, SQLAlchemy 2.x \\
+Database             & SQLite (in-memory for evaluation) \\
+Android client       & Kotlin, Jetpack Compose, API 26+ \\
+Random seed          & 42 \\
+Default $\lambda$    & 0.3 (cost penalty) \\
+Default $\gamma$     & 0.2 (burden penalty) \\
+Default $\tau_1$     & 0.3 (ASSESS threshold) \\
+Default $\tau_2$     & 0.7 (ABSTAIN threshold) \\
+Minimum history $N_{\min}$ & 10 observations \\
+Max acquisition steps & 8 \\
+Bootstrap resamples  & 1000 \\
+Statistical $\alpha$ & 0.05 \\
+Hardware             & [To be recorded at evaluation time] \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---- Table 10: Evaluation Metrics -------------------------
+\begin{table}[H]
+\centering
+\small
+\caption{Evaluation metrics, their definitions, and applicability.}
+\label{tab:metrics}
+\begin{tabularx}{\linewidth}{p{3.5cm} l X p{2.5cm}}
+\toprule
+\textbf{Metric} & \textbf{Symbol} & \textbf{Definition} & \textbf{Applicable to} \\
+\midrule
+Questions per assessment  & $\overline{N}$ & Mean acquisition actions per case
+  & Both strategies \\
+Question Reduction Rate   & $QRR$      & $(\overline{N}_F - \overline{N}_A)/\overline{N}_F \times 100\%$
+  & Adaptive vs.\ fixed \\
+Missing Information Rate  & $MIR$      & Mean fraction of unobserved modalities at completion
+  & Both strategies \\
+Acquisition Cost          & $ACP$      & Mean summed $C(a)$ per assessment
+  & Both strategies \\
+Abstention Rate           & $AR$       & Fraction of ABSTAIN decisions
+  & Both strategies \\
+Completion Rate           & $CR$       & $1 - AR$
+  & Both strategies \\
+Processing Time           & $T_{\mu}$  & Mean wall-clock time per assessment (ms)
+  & Both strategies \\
+Info Gain proxy           & $\overline{\widehat{IG}}$ & Mean heuristic IG per step
+  & Adaptive only \\
+Accuracy                  & $Acc$      & $(TP+TN)/(TP+TN+FP+FN)$
+  & ABSTAIN classification \\
+Precision                 & $P$        & $TP/(TP+FP)$
+  & ABSTAIN classification \\
+Recall                    & $R$        & $TP/(TP+FN)$
+  & ABSTAIN classification \\
+F1 score                  & $F_1$      & $2PR/(P+R)$
+  & ABSTAIN classification \\
+Cohen's $d$               & $d$        & Effect size for question-count test
+  & Significance testing \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---- Table 11: Primary Results (PENDING) ------------------
+\begin{table}[H]
+\centering
+\small
+\caption{Primary comparison: fixed vs.\ adaptive acquisition on the held-out
+test set.  All values pending experimental results.}
+\label{tab:results_primary}
+\begin{tabularx}{\linewidth}{l l l l}
+\toprule
+\textbf{Metric} & \textbf{Fixed} & \textbf{Adaptive} & \textbf{95\% CI (diff)} \\
+\midrule
+$\overline{N}$ (questions)     & [PENDING] & [PENDING] & [PENDING] \\
+$QRR$ (\%)                     & --        & [PENDING] & [PENDING] \\
+$MIR$                          & [PENDING] & [PENDING] & [PENDING] \\
+$ACP$                          & [PENDING] & [PENDING] & [PENDING] \\
+$AR$                           & [PENDING] & [PENDING] & [PENDING] \\
+$CR$                           & [PENDING] & [PENDING] & [PENDING] \\
+$T_{\mu}$ (ms)                 & [PENDING] & [PENDING] & [PENDING] \\
+$\overline{\widehat{IG}}$      & --        & [PENDING] & -- \\
+\bottomrule
+\multicolumn{4}{l}{\footnotesize [PENDING]: experimental runs not yet completed.
+No values fabricated.}
+\end{tabularx}
+\end{table}
+
+% ---- Table 12: Ablation Study (PENDING) -------------------
+\begin{table}[H]
+\centering
+\small
+\caption{Ablation study results showing the contribution of each component
+to the primary metrics.  All values pending.}
+\label{tab:ablation}
+\begin{tabularx}{\linewidth}{l l l l l}
+\toprule
+\textbf{Variant} & $\overline{N}$ & $MIR$ & $AR$ & $T_{\mu}$ (ms) \\
+\midrule
+Full system (Amaha)         & [P] & [P] & [P] & [P] \\
+A2: No reliability weighting& [P] & [P] & [P] & [P] \\
+A3: No adaptive acquisition  & [P] & [P] & [P] & [P] \\
+A4: No abstention           & [P] & [P] & [P] & [P] \\
+A5: No safety override      & [P] & [P] & [P] & [P] \\
+\bottomrule
+\multicolumn{5}{l}{\footnotesize [P] = PENDING.}
+\end{tabularx}
+\end{table}
+
+% ---- Table 13: Statistical Analysis (PENDING) -------------
+\begin{table}[H]
+\centering
+\small
+\caption{Statistical analysis of primary metrics.  All values pending.}
+\label{tab:stats}
+\begin{tabularx}{\linewidth}{l l l l l}
+\toprule
+\textbf{Metric} & \textbf{Test} & \textbf{$p$-value} &
+\textbf{Cohen's $d$} & \textbf{95\% CI} \\
+\midrule
+$\overline{N}$ (H1) & Paired $t$-test & [P] & [P] & [P] \\
+$MIR$ (H1)         & Paired $t$-test & [P] & [P] & [P] \\
+$AR$ (H3)          & McNemar test    & [P] & [P] & [P] \\
+$ACP$              & Paired $t$-test & [P] & [P] & [P] \\
+\bottomrule
+\multicolumn{5}{l}{\footnotesize [P] = PENDING. $\alpha = 0.05$.}
+\end{tabularx}
+\end{table}
+
+% ---- Table 14: Limitations and Future Work ----------------
+\begin{table}[H]
+\centering
+\small
+\caption{Summary of identified limitations and corresponding future work.}
+\label{tab:limitations_fw}
+\begin{tabularx}{\linewidth}{p{3.5cm} p{4cm} X}
+\toprule
+\textbf{Limitation} & \textbf{Impact} & \textbf{Future Work} \\
+\midrule
+Heuristic IG proxy     & Non-optimal acquisition order
+  & Bayesian IG with lightweight probabilistic model \\
+No trained ML model    & No predictive output
+  & Train classifier on labelled observational data \\
+Heuristic uncertainty  & Not calibrated against outcomes
+  & Conformal prediction calibration on real data \\
+Synthetic evaluation   & Limited external validity
+  & IRB-approved real-data observational study \\
+No real wearables      & Integration unvalidated
+  & Hardware testing on common consumer devices \\
+SQLite backend         & Limited concurrency
+  & PostgreSQL for multi-user deployments \\
+No HTTPS               & Insecure channel
+  & TLS certificate + reverse proxy \\
+No data-retention governance & GDPR/HIPAA gap
+  & Retention policy, right-to-erasure workflow \\
+Single-site safety rules & Over-simplistic
+  & Multi-field composite rules, clinical review \\
+No offline sync        & Connectivity dependency
+  & WorkManager-based offline-first sync on Android \\
+\bottomrule
+\end{tabularx}
+\end{table}

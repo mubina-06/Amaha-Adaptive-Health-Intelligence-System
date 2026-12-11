@@ -1,0 +1,157 @@
+% ============================================================
+%  Section: Literature Review
+% ============================================================
+\section{Literature Review}
+\label{sec:litreview}
+
+This section reviews related work across six themes directly relevant to
+Amaha: multimodal health AI, wearable monitoring, adaptive questionnaires,
+uncertainty quantification, safety in CDSS, and rural mHealth.  It concludes
+with a structured comparison table and an identification of the research gap.
+
+\subsection{Research Questions}
+\label{sec:rq}
+The following questions guide this investigation:
+\begin{enumerate}[label=\textbf{RQ\arabic*}.]
+  \item Can a heuristic adaptive acquisition strategy reduce the average
+  number of questions asked per assessment compared with a fixed-question
+  baseline on the same information space?
+  \item Does reliability-aware fusion produce measurably different assessment
+  outcomes compared with uniform-weight fusion when data quality varies across
+  modalities?
+  \item Can an uncertainty-driven three-way decision~(ASSESS / ACQUIRE /
+  ABSTAIN) reduce the rate of low-confidence summaries compared with a
+  two-way forced decision?
+  \item Does personalized baseline tracking detect deviations that fall within
+  population reference ranges but outside an individual's historical norms?
+  \item Does independent safety screening reduce the latency between threshold
+  violation detection and alert generation compared with integrating safety
+  checks into the main assessment pipeline?
+\end{enumerate}
+
+\subsection{Research Hypotheses}
+\label{sec:hypotheses}
+\begin{enumerate}[label=\textbf{H\arabic*}.]
+  \item Adaptive acquisition will require fewer questions per assessment than
+  fixed-form acquisition while achieving the same or lower missing-information
+  rate.
+  \item Reliability-weighted fusion will assign lower scores to assessments
+  containing stale or source-unattributed observations than uniform fusion.
+  \item Three-way uncertainty decisions will produce a lower proportion of
+  assessments with high uncertainty than two-way forced decisions.
+  \item Personalized $z$-scores will flag a greater proportion of
+  individually significant deviations than fixed-threshold rules, given
+  sufficient longitudinal history.
+  \item Safety screening operating independently of the adaptive pipeline
+  will generate alerts within a single API request, without waiting for the
+  adaptive questioning loop to complete.
+\end{enumerate}
+
+\subsection{Multimodal Health AI}
+
+Esteva et al.~\cite{esteva2019guide} provide a comprehensive survey of
+deep-learning approaches to medical imaging and electronic health records,
+noting that fusion across heterogeneous modalities remains an open challenge.
+Ngiam et al.~\cite{ngiam2011multimodal} established that multimodal
+representations learned jointly can outperform unimodal models when
+appropriate regularisation is applied, though the advantage depends on
+modality complementarity.  Baltruvsaitis et al.~\cite{baltruvsaitis2018multimodal}
+categorise fusion approaches into early (feature-level), late (decision-level),
+and hybrid strategies, with hybrid methods generally preferred when modality
+reliability varies.  Chen et al.~\cite{chen2021fedhealth} demonstrate
+federated multimodal health monitoring that preserves data locality, an
+important property for resource-constrained deployments.  Huang et
+al.~\cite{huang2020fusion} propose attention-based fusion gates that implicitly
+perform reliability weighting by learning to suppress low-quality modalities;
+however, this approach requires substantial labelled training data.
+
+\subsection{Wearable Health Monitoring}
+
+Nair et al.~\cite{nair2021wearable} review consumer-grade wearable sensors for
+heart rate, SpO\textsubscript{2}, and blood pressure monitoring, finding that
+photoplethysmography~(PPG)-based measurements achieve clinically acceptable
+accuracy under controlled conditions but degrade significantly under motion
+artifact and poor skin contact.  Bhatt et al.~\cite{bhatt2020wearable} analyse
+wearable device data quality in real-world deployments, identifying temporal
+gaps, sensor failure patterns, and systematic calibration drift as the primary
+quality challenges.  Kamišalic et al.~\cite{kamisalic2018sensors} survey
+physiological sensor integration on Android, noting Health Connect as the
+recommended API for wearable data aggregation.  Clifton et al.~\cite{clifton2015probabilistic}
+describe probabilistic monitoring systems that maintain patient-level baseline
+models and generate alerts when posterior probability of deterioration exceeds
+a threshold.
+
+\subsection{Adaptive Questionnaires and Active Feature Acquisition}
+
+Computerized adaptive testing~(CAT) originating in educational
+measurement~\cite{gibbons2016cat} has been applied to symptom severity
+instruments, reducing question counts by 40--60\% compared with static forms
+while maintaining comparable measurement precision.  Settles~\cite{settles2009active}
+reviews active learning strategies including uncertainty sampling, query by
+committee, and expected model change; all share the principle of prioritising
+informative over redundant queries.  Janisch et al.~\cite{janisch2019classification}
+frame clinical feature acquisition as a reinforcement-learning problem in which
+an agent selects which test to order, balancing test cost against predicted
+diagnostic value.  Shim et al.~\cite{shim2018joint} present a joint
+active-feature-acquisition and classification model using a variational
+autoencoder, demonstrating that adaptive acquisition reduces cost with minimal
+accuracy loss on tabular medical datasets.  Kachuee et al.~\cite{kachuee2019opportunistic}
+introduce ``opportunistic'' acquisition in mobile health, selecting measurements
+that are cheapest to obtain given the patient's current context.
+
+\subsection{Uncertainty Quantification in Clinical AI}
+
+Gal and Ghahramani~\cite{gal2016dropout} show that Monte Carlo dropout
+provides a computationally inexpensive approximation to Bayesian uncertainty
+in deep networks.  Lakshminarayanan et al.~\cite{lakshminarayanan2017simple}
+demonstrate that deep ensembles produce well-calibrated uncertainty estimates,
+outperforming single-model approaches on out-of-distribution detection.
+Angelopoulos and Bates~\cite{angelopoulos2021gentle} introduce conformal
+prediction as a distribution-free framework for constructing valid prediction
+sets without distributional assumptions, making it attractive for medical
+applications with limited training data.  Geifman and
+El-Yaniv~\cite{geifman2017selective} formalise selective prediction, where a
+model abstains when confidence falls below a learned threshold; they prove that
+the selective risk decreases monotonically as coverage decreases.  Kompa et
+al.~\cite{kompa2021second} caution that calibration on training distributions
+does not guarantee calibration on out-of-distribution clinical populations,
+recommending prospective validation before deployment.
+
+\subsection{Safety in Clinical Decision-Support Systems}
+
+Sittig and Singh~\cite{sittig2008eight} propose eight rights of clinical
+decision support, including correct information delivered to the right person
+at the right time; safety overrides are implicit in ``right time''.  Clifton
+et al.~\cite{clifton2015probabilistic} describe the design of a continuously
+updating early warning system that separates alert generation from downstream
+analytics.  Sutton et al.~\cite{sutton2020overview} review CDSS
+implementations and find that systems with hard safety overrides and
+human-in-the-loop confirmation achieve the best safety profiles.  Topol~\cite{topol2019preparing}
+emphasises that AI tools in medicine must augment rather than replace
+clinicians, reinforcing the prototype's disclaimer.
+
+\subsection{Environmental Health Intelligence}
+
+Pourshabazi et al.~\cite{pourshabazi2021air} demonstrate significant
+correlations between ambient temperature, air quality index, and
+cardiorespiratory events, motivating the inclusion of environmental context
+in health monitoring.  Yeo et al.~\cite{yeo2022weather} show that
+weather-integrated health models reduce false positive rates in heart failure
+readmission prediction.  Open-Meteo~\cite{openmeteo2022} provides a
+no-registration open API for historical and forecast weather data, used in
+Amaha's environmental integration.
+
+\subsection{Rural and Resource-Constrained mHealth}
+
+Scott et al.~\cite{scott2020rural} identify key design principles for rural
+mHealth: offline-first operation, minimal data use, simplified interfaces, and
+explicit handling of connectivity interruptions.  Hamine et al.~\cite{hamine2015impact}
+conducted a systematic review finding that mHealth self-management tools
+improve medication adherence and chronic disease outcomes; however, evidence
+from rural low-income settings remains limited.  Labrique et al.~\cite{labrique2013mhealth}
+catalogue CHW-facing mHealth applications, noting that adaptive data collection
+and decision support significantly reduce data-entry burden.
+
+\subsection{Literature Comparison Table}
+
+\input{tables/literature_comparison}

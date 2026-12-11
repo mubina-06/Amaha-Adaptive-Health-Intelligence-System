@@ -1,0 +1,136 @@
+% ============================================================
+%  Tables: system comparison, components, modalities,
+%          quality factors, complexity
+% ============================================================
+
+% ---- Table 2: Existing vs. Proposed System ----------------
+\begin{table}[H]
+\centering
+\small
+\caption{Feature comparison of conventional fixed-form health monitoring
+systems versus the proposed Amaha framework.}
+\label{tab:comparison}
+\begin{tabularx}{\linewidth}{p{4.5cm} X X}
+\toprule
+\textbf{Feature} & \textbf{Conventional Systems} & \textbf{Amaha (Proposed)} \\
+\midrule
+Question strategy      & Fixed set, every user & Adaptive, heuristic AIA \\
+Data quality scoring   & Absent or binary valid/invalid & Continuous heuristic $q_i \in [0,1]$ \\
+Modality fusion        & Uniform averaging or siloed & Quality-weighted, normalised \\
+Safety screening       & Integrated in pipeline or absent & Independent, pre-emptive \\
+Uncertainty output     & Binary or absent & Three-way (ASSESS/ACQUIRE/ABSTAIN) \\
+Personalised baseline  & Population reference ranges & Patient-specific $z$-scores (N$\geq$10) \\
+Wearable integration   & Absent or proprietary & Health Connect scaffolding \\
+Environmental context  & Absent & Open-Meteo API \\
+Offline operation      & Varies & Room local cache (Android) \\
+Open-source            & Rarely & Yes (research prototype) \\
+Trained ML model       & Varies & None (heuristic only) \\
+Clinical validation    & Some (device-specific) & None (research prototype) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---- Table 3: System Components and Functions -------------
+\begin{table}[H]
+\centering
+\small
+\caption{Amaha system components, their implementation location, and
+function summary.}
+\label{tab:components}
+\begin{tabularx}{\linewidth}{p{3.5cm} p{4cm} X}
+\toprule
+\textbf{Component} & \textbf{Location} & \textbf{Function} \\
+\midrule
+Android Client        & \texttt{frontend/} (Kotlin)       & Patient-facing UI; wearable read; local cache \\
+Retrofit API client   & Android module                    & HTTP communication with backend \\
+Room database         & Android module                    & Offline observation caching \\
+DataStore             & Android module                    & Encrypted token and preference storage \\
+FastAPI gateway       & \texttt{backend/app/main.py}      & App factory, middleware, CORS \\
+Auth service          & \texttt{services/auth\_service.py}& JWT registration, login, verification \\
+Patient service       & \texttt{services/patient\_service.py} & CRUD, soft-delete \\
+Observation service   & \texttt{services/observation\_service.py} & Ingest, quality score, CSV/JSON import \\
+Assessment service    & \texttt{services/assessment\_service.py} & Lifecycle, question management, state transitions \\
+Safety service        & \texttt{services/safety\_service.py} & Rule evaluation, alert creation \\
+Monitoring service    & \texttt{services/monitoring\_service.py} & Trend statistics, $z$-score (planned) \\
+SQLite database       & \texttt{adaptive\_health.db}      & Persistence for all entities \\
+Open-Meteo client     & Backend (planned)                 & Weather context retrieval \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---- Table 4: Data Modality Descriptions ------------------
+\begin{table}[H]
+\centering
+\small
+\caption{Data modalities integrated in Amaha, their source, type, and
+reference range used for normalisation.}
+\label{tab:modalities}
+\begin{tabularx}{\linewidth}{p{3cm} p{2cm} l l l X}
+\toprule
+\textbf{Modality} & \textbf{Source} & \textbf{Unit} &
+\textbf{$r_{\min}$} & \textbf{$r_{\max}$} & \textbf{Notes} \\
+\midrule
+Heart rate          & Wearable / Manual & bpm       & 30  & 220  & Population approximation \\
+SpO\textsubscript{2}& Wearable / Manual & \%        & 70  & 100  & Clinical threshold: $<$90\% abnormal \\
+Systolic BP         & Wearable / Manual & mmHg      & 70  & 200  & Approximate adult range \\
+Diastolic BP        & Wearable / Manual & mmHg      & 40  & 130  & Approximate adult range \\
+Body temperature    & Wearable / Manual & $^\circ$C & 34  & 42   & Clinical range \\
+Symptom duration    & Patient report    & days      & 0   & 365  & Self-reported \\
+Pain level          & Patient report    & 0--10     & 0   & 10   & NRS scale \\
+Symptom description & Patient report    & text      & --  & --   & Not numerically fused \\
+Ambient temperature & Open-Meteo        & $^\circ$C & -20 & 50   & Outdoor context \\
+Relative humidity   & Open-Meteo        & \%        & 0   & 100  & Outdoor context \\
+Weather code        & Open-Meteo        & code      & --  & --   & Categorical; not fused \\
+\bottomrule
+\multicolumn{6}{l}{\footnotesize Reference ranges are population-level
+approximations, not individual or clinically validated thresholds.}
+\end{tabularx}
+\end{table}
+
+% ---- Table 5: Data Quality Factors ------------------------
+\begin{table}[H]
+\centering
+\small
+\caption{Data quality scoring factors, their penalty values, and rationale.}
+\label{tab:quality_factors}
+\begin{tabularx}{\linewidth}{p{3.5cm} l p{3cm} X}
+\toprule
+\textbf{Factor} & \textbf{Penalty} & \textbf{Condition} & \textbf{Rationale} \\
+\midrule
+Missing value       & $-0.3$ & Both numeric and text value null
+  & An observation with no value cannot contribute to assessment \\
+Temporal staleness  & $-0.2$ & Age at ingestion $> 24$ hours
+  & Stale readings may not reflect current patient status \\
+Absent source       & $-0.1$ & Source field null or empty
+  & Unknown source reduces traceability and reliability \\
+\midrule
+\textit{Maximum possible penalty} & $-0.6$ & All three apply & Score clipped to $\geq 0$ \\
+\textit{Perfect score} & $0.0$ & None apply & $q_i = 1.0$ \\
+\bottomrule
+\multicolumn{4}{l}{\footnotesize Penalty weights are design choices, not statistically estimated.}
+\end{tabularx}
+\end{table}
+
+% ---- Table 7: Algorithm Complexity ------------------------
+\begin{table}[H]
+\centering
+\small
+\caption{Computational and space complexity of the eight Amaha algorithms.
+$M$: modalities; $Q$: acquisition actions; $R$: safety rules;
+$N$: patient observation history; $T_{\max}$: max acquisition steps.}
+\label{tab:complexity}
+\begin{tabularx}{\linewidth}{l l l X}
+\toprule
+\textbf{Algorithm} & \textbf{Time} & \textbf{Space} & \textbf{Dominant Factor} \\
+\midrule
+\ref{alg:acquisition} Multimodal Data Acquisition  & $\mathcal{O}(M)$ & $\mathcal{O}(M)$ & One pass per modality \\
+\ref{alg:quality}     Data Quality Evaluation       & $\mathcal{O}(1)$ & $\mathcal{O}(1)$ & Constant checks \\
+\ref{alg:fusion}      Reliability-Aware Fusion      & $\mathcal{O}(M)$ & $\mathcal{O}(M)$ & Single modality pass \\
+\ref{alg:safety}      Safety-First Screening        & $\mathcal{O}(R)$ & $\mathcal{O}(R)$ & One rule per evaluation \\
+\ref{alg:adaptive}    Adaptive Acquisition          & $\mathcal{O}(T_{\max}\cdot Q)$ & $\mathcal{O}(Q)$ & Loop over actions per step \\
+\ref{alg:uncertainty} Uncertainty-Aware Assessment  & $\mathcal{O}(M)$ & $\mathcal{O}(M)$ & Fusion call \\
+\ref{alg:monitoring}  Personalized Trend Monitoring & $\mathcal{O}(N)$ & $\mathcal{O}(N)$ & Full history scan \\
+\ref{alg:evaluation}  Experimental Evaluation       & $\mathcal{O}(|\mathcal{D}|\cdot T_{\max}\cdot Q)$ & $\mathcal{O}(|\mathcal{D}|\cdot M)$ & Evaluation loop \\
+\bottomrule
+\end{tabularx}
+\end{table}

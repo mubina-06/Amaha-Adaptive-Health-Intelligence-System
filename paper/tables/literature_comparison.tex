@@ -1,0 +1,124 @@
+% ============================================================
+%  Table 1 – Literature Comparison
+% ============================================================
+\begin{landscape}
+\begin{table}[H]
+\centering
+\small
+\caption{Literature comparison across the primary research themes relevant
+to Amaha.  Columns show key methodology, dataset, main findings, limitations,
+and the specific gap each paper leaves that this work addresses.}
+\label{tab:litcomp}
+\begin{tabularx}{\linewidth}{p{3.2cm} l p{3cm} p{2.5cm} p{3.5cm} p{3cm} p{2.5cm}}
+\toprule
+\textbf{Paper} & \textbf{Year} & \textbf{Methodology} & \textbf{Dataset} &
+\textbf{Main Findings} & \textbf{Limitations} & \textbf{Gap addressed by Amaha}\\
+\midrule
+Esteva et al.~\cite{esteva2019guide}
+  & 2019 & Survey of deep-learning health AI
+  & Multiple medical imaging
+  & Strong image-classification performance; multimodal fusion still open
+  & No wearable or symptom integration; no adaptive acquisition
+  & Adaptive acquisition + quality-aware fusion \\
+\midrule
+Ngiam et al.~\cite{ngiam2011multimodal}
+  & 2011 & Multimodal deep learning, shared representation
+  & Audio-video MNIST
+  & Cross-modal representation improves unimodal performance
+  & Assumes clean, complete data; no missing-modality handling
+  & Quality-aware missing-modality fusion \\
+\midrule
+Baltruvsaitis et al.~\cite{baltruvsaitis2018multimodal}
+  & 2018 & Survey: early/late/hybrid fusion
+  & Various
+  & Hybrid fusion preferred when modality reliability varies
+  & No runtime quality weighting; no adaptive acquisition
+  & Runtime quality-driven reliability weighting \\
+\midrule
+Nair et al.~\cite{nair2021wearable}
+  & 2021 & Review of consumer wearables for HR, SpO2, BP
+  & Multiple wearable studies
+  & Acceptable accuracy under controlled conditions; degrades with motion
+  & No data quality scoring; no adaptive questioning
+  & Heuristic data quality scoring \\
+\midrule
+Bhatt et al.~\cite{bhatt2020wearable}
+  & 2020 & Wearable data quality in real-world deployment
+  & Real wearable streams
+  & Temporal gaps, sensor failure, calibration drift are primary issues
+  & No downstream fusion or acquisition policy
+  & Quality-score-aware acquisition prioritisation \\
+\midrule
+Settles~\cite{settles2009active}
+  & 2009 & Active learning survey: uncertainty, QBC, EGI
+  & Various classification
+  & Query-by-uncertainty reduces labelling cost
+  & Not applied to health intake; no cost/burden terms
+  & Cost- and burden-aware acquisition objective \\
+\midrule
+Janisch et al.~\cite{janisch2019classification}
+  & 2019 & RL-based feature acquisition for clinical classification
+  & UCI clinical tabular
+  & Adaptive acquisition reduces cost with minimal accuracy loss
+  & No safety override; no reliability weighting; no burden term
+  & Independent safety override + burden penalty \\
+\midrule
+Shim et al.~\cite{shim2018joint}
+  & 2018 & Joint VAE-based acquisition and classification
+  & Tabular medical
+  & Adaptive acquisition competitive with full-feature baseline
+  & Requires training data; no mobile deployment
+  & Training-free heuristic for resource-constrained deployment \\
+\midrule
+Kachuee et al.~\cite{kachuee2019opportunistic}
+  & 2019 & Opportunistic mHealth feature acquisition
+  & Mobile health data
+  & Context-aware acquisition reduces measurement cost
+  & No safety rules; no three-way uncertainty decision
+  & Three-way ASSESS/ACQUIRE/ABSTAIN decision \\
+\midrule
+Geifman \& El-Yaniv~\cite{geifman2017selective}
+  & 2017 & Selective prediction theory
+  & CIFAR-10, SVHN
+  & Coverage-accuracy trade-off; abstention reduces risk
+  & Not applied to health monitoring; no adaptive acquisition
+  & Abstention linked to data-quality uncertainty \\
+\midrule
+Gal \& Ghahramani~\cite{gal2016dropout}
+  & 2016 & MC-dropout Bayesian uncertainty
+  & Various DL benchmarks
+  & Cheap approximate Bayesian uncertainty in deep nets
+  & Requires trained model; no heuristic alternative
+  & Model-free uncertainty heuristic for no-model contexts \\
+\midrule
+Clifton et al.~\cite{clifton2015probabilistic}
+  & 2015 & Probabilistic patient monitoring, early warning
+  & Hospital vital signs
+  & Personalised baselines reduce false alarms vs. fixed thresholds
+  & Requires substantial labelled history; no mobile client
+  & Minimum-history personalised $z$-score with fallback \\
+\midrule
+Sittig \& Singh~\cite{sittig2008eight}
+  & 2008 & Eight rights of CDSS design
+  & N/A (framework)
+  & Safety, timeliness, context are essential CDSS properties
+  & Framework only; no implementation
+  & Independent safety override implementing ``right time'' \\
+\midrule
+Scott et al.~\cite{scott2020rural}
+  & 2020 & Rural mHealth design principles
+  & N/A (review)
+  & Offline-first, low-data, simplified UX are critical
+  & No adaptive acquisition or uncertainty handling proposed
+  & Adaptive question reduction lowers data use and UX burden \\
+\midrule
+Hamine et al.~\cite{hamine2015impact}
+  & 2015 & Systematic review of mHealth self-management
+  & 107 studies
+  & Improved adherence and outcomes; rural evidence thin
+  & No adaptive acquisition; no quality scoring
+  & Open-source prototype for rural adaptive monitoring \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\end{landscape}

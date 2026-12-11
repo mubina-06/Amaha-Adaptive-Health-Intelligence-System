@@ -1,0 +1,115 @@
+% ============================================================
+%  Section: System Architecture
+% ============================================================
+\section{Proposed System Architecture}
+\label{sec:architecture}
+
+% Include all architecture and workflow figures once here
+\input{figures/architecture}
+
+\subsection{Overview}
+
+\Cref{fig:architecture} presents the overall Amaha system architecture.  Data
+originating from the patient flows through five logical tiers: (i) the mobile
+client, (ii) the FastAPI backend gateway, (iii) the data quality and
+reliability layer, (iv) the intelligence engine comprising safety screening,
+adaptive acquisition, and uncertainty-aware assessment, and (v) the
+persistence and monitoring layer.
+
+\subsection{Mobile Client: Android Application}
+
+The Android application (\cref{fig:android}) is built with Kotlin and Jetpack
+Compose using the MVVM architectural pattern~\cite{googleandroid2023arch}.  It
+communicates with the backend exclusively over HTTP (HTTPS planned) using
+Retrofit.  Patient data entered on-device is cached in a local Room database
+to support offline operation and reduce repeated re-entry.  DataStore
+preferences persist authentication tokens (encrypted with the Android
+Keystore) and user settings.  Hilt provides dependency injection.
+
+The client presents four primary screens: (a) a consent and profile screen,
+(b) the adaptive symptom and history collection screen, (c) a wearable and
+measurement integration screen (Health Connect scaffolding), and (d) the
+personalized monitoring dashboard.  Privacy and disclaimer screens are
+mandatory on first launch.
+
+\subsection{FastAPI Backend}
+
+The backend is a Python~3.12 application organised into the following layers,
+as shown in \cref{fig:backend}:
+\begin{itemize}
+  \item \textbf{Config layer} (\texttt{app/config.py}): settings loaded from
+  environment variables via Pydantic~Settings; production mode is explicitly
+  rejected until authentication is complete.
+  \item \textbf{Database layer} (\texttt{app/database.py}): SQLAlchemy~2.x
+  engine with SQLite; all timestamps stored as UTC.
+  \item \textbf{Model layer} (\texttt{app/models/}): ORM entities for
+  \texttt{Patient}, \texttt{Observation}, \texttt{Assessment}, \texttt{Alert},
+  and \texttt{User}.
+  \item \textbf{Schema layer} (\texttt{app/schemas/}): Pydantic~v2 models
+  for request and response validation; temporal bounds and value ranges are
+  enforced at this layer.
+  \item \textbf{Service layer} (\texttt{app/services/}): business logic for
+  each domain—patient management, observation ingestion with quality scoring,
+  assessment lifecycle, safety rule evaluation, and monitoring trend analysis.
+  \item \textbf{API layer} (\texttt{app/api/}): FastAPI routers; each module
+  maps one HTTP resource.
+\end{itemize}
+
+\subsection{Data Quality and Reliability Layer}
+
+Before any observation enters downstream processing, the
+\texttt{observation\_service} computes a \emph{quality score} $q_i \in [0,1]$
+based on three factors: missing value penalty, temporal staleness penalty, and
+absent-source penalty~(\cref{fig:quality_pipeline}).  The exact computation is
+described in \cref{sec:quality}.
+
+\subsection{Intelligence Engine}
+
+The intelligence engine contains three independently operating components
+executed in a strict priority order (\cref{fig:safety_workflow,fig:adaptive_workflow,fig:uncertainty_workflow}):
+\begin{enumerate}
+  \item \textbf{Safety Screening} (\S\ref{sec:safety}): evaluates every
+  incoming data payload against administrator-configured threshold rules
+  (e.g., heart rate $>$ 120~bpm).  If any ``reviewed'' rule fires, an
+  \texttt{Alert} is persisted, the linked assessment is flagged, and the
+  escalation pathway is activated.  This step runs before adaptive
+  questioning; a critical alert suspends the adaptive loop.
+  \item \textbf{Adaptive Information Acquisition} (\S\ref{sec:adaptive}):
+  selects the next question or measurement prompt by applying the
+  acquisition objective.  Operates only when safety screening has not
+  triggered an escalation.
+  \item \textbf{Uncertainty-Aware Assessment} (\S\ref{sec:uncertainty}):
+  derives an assessment state (ACQUIRE / ASSESS / ABSTAIN) from completeness
+  and reliability of collected information.
+\end{enumerate}
+
+\subsection{Persistence and Monitoring Layer}
+
+All entities are persisted in SQLite via SQLAlchemy.  The monitoring service
+queries historical observations per patient, computes descriptive statistics
+(mean, standard deviation, trend direction), and surfaces deviations on the
+patient dashboard (\cref{fig:monitoring_workflow}).  No trained ML model is
+involved in monitoring at this implementation stage.
+
+\subsection{Database Entity Relationship}
+
+\Cref{fig:erd} shows the entity-relationship diagram for the five core
+tables.  \texttt{User} owns zero or more \texttt{Patient} records (ownership
+enforced at application level).  Each \texttt{Patient} has zero or more
+\texttt{Observation} and \texttt{Assessment} records.  Each
+\texttt{Assessment} has zero or more \texttt{Alert} records; alerts can also
+be created independently of an assessment.
+
+\subsection{API Communication Sequence}
+
+\Cref{fig:sequence} illustrates the nominal request sequence for a complete
+adaptive assessment cycle, from app launch through to dashboard update.
+
+\subsection{Complete Assessment Workflow}
+
+\Cref{fig:full_workflow} shows the complete 18-step assessment workflow,
+including the emergency escalation bypass that circumvents adaptive
+questioning when a safety rule fires.
+
+\subsection{Component Summary Table}
+\input{tables/system_comparison}

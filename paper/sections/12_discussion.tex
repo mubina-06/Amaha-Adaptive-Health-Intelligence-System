@@ -1,0 +1,104 @@
+% ============================================================
+%  Section: Discussion
+% ============================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Interpretation of Adaptive Acquisition}
+
+The proposed adaptive acquisition objective~(\cref{eq:acquisition_full})
+addresses a genuine structural inefficiency in fixed-form intake systems.  By
+scoring actions on the joint criterion of information gain, cost, and burden,
+the system avoids asking questions whose answers are already strongly implied
+by existing observations.  For example, when a full wearable observation set
+has been submitted with high quality scores, the acquisition objective assigns
+near-zero gain to prompting for the same measurements again, and the system
+transitions directly to the assessment step.
+
+The heuristic proxy $\widehat{IG}$~(\cref{eq:ig_full}) is an approximation;
+it cannot match the theoretical optimality of Bayesian information gain because
+no generative outcome model is available.  However, the proxy has a natural
+interpretation: it prioritises modalities where data is absent or of low
+quality, which is a reasonable heuristic for health monitoring.  Its
+limitations—no consideration of correlations between modalities, no learned
+priority weights—are acknowledged and constitute the clearest direction for
+future improvement.
+
+\subsection{Safety Architecture}
+
+Operating the safety screening step~(\cref{alg:safety}) \emph{before and
+independently of} the adaptive loop ensures that threshold-triggering
+conditions are detected and reported as quickly as possible, without waiting
+for the acquisition loop to complete.  This design prevents a potential failure
+mode in which an adaptive strategy, optimising for information gain, delays
+escalation because it has not yet reached the safety-relevant question.  The
+explicit \texttt{"reviewed": true} requirement for each safety rule adds an
+administrator confirmation layer that guards against accidental activation of
+unvalidated thresholds.
+
+\subsection{Uncertainty and Abstention}
+
+The three-way ASSESS/ACQUIRE/ABSTAIN mechanism provides a richer output
+vocabulary than a binary forced decision.  ABSTAIN is not a failure mode; it
+is an honest acknowledgement that available evidence is insufficient for a
+reliable summary.  In a clinical support context, abstaining and directing the
+patient to a healthcare provider is safer than issuing a low-confidence
+summary that may be misinterpreted.  The thresholds $\tau_1$ and $\tau_2$
+control the coverage-accuracy trade-off; their calibration on a suitable
+dataset is an important future step.
+
+\subsection{Reliability-Aware Fusion}
+
+The quality weighting in~\cref{eq:fusion} prevents a stale or
+source-unattributed observation from contributing to the information state at
+the same level as a fresh, well-sourced measurement.  This is a practical
+improvement over naive averaging, particularly in rural deployment where
+wearable data may be recorded manually hours before submission.
+
+\subsection{Personalized Monitoring}
+
+The minimum-history requirement~($N_{\min} = 10$) in \cref{alg:monitoring}
+prevents the reporting of unreliable $z$-scores from insufficient data.  As a
+patient accumulates longitudinal observations, the personalised baseline
+becomes increasingly useful for detecting individually meaningful changes that
+fall within population reference ranges.  The first 10 visits function as a
+calibration period, during which the system reports only population-level
+context.
+
+\subsection{Comparison with Existing Research}
+
+\Cref{tab:comparison} situates Amaha against selected related systems across
+the dimensions most relevant to the identified research gaps
+(\cref{tab:comparison}).
+
+The key differentiator of Amaha is the \emph{simultaneous} presence of:
+(i)~an adaptive acquisition objective with explicit cost and burden terms,
+(ii)~a data-quality-driven reliability weighting, (iii)~an independent safety
+override, and (iv)~a three-way uncertainty decision—all within a single,
+open-source, deployable prototype.  No single prior system reviewed in
+\cref{sec:litreview} combines all four.
+
+\subsection{Application in Rural Healthcare}
+
+Amaha's design choices are specifically motivated by rural deployment
+constraints.  The offline-caching Android client reduces dependency on
+continuous connectivity.  The adaptive acquisition strategy minimises the
+number of questions and measurements required, reducing the interaction time
+for patients with limited digital literacy.  The Open-Meteo integration
+provides environmental context without requiring a paid API subscription.
+The FastAPI backend can be deployed on a low-cost cloud instance or a local
+server with minimal dependencies.
+
+For a community health worker scenario, the backend could be deployed on a
+local Wi-Fi hotspot; the Android application would cache assessments offline
+and synchronise when connectivity is restored.  This deployment mode is not
+yet implemented but is a first-priority future work item.
+
+\subsection{Broader Implications for mHealth Design}
+
+The Amaha framework demonstrates that the distinction between ``asking every
+question'' and ``asking the right questions'' is implementable at low
+computational cost—the adaptive acquisition loop adds $\mathcal{O}(Q)$
+computation per step.  The pattern of decoupling safety screening from
+information acquisition generalises to any CDSS that handles both routine
+monitoring and emergency escalation.

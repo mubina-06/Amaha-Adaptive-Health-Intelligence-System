@@ -1,0 +1,28 @@
+% ============================================================
+%  figures/monitoring.tex
+%  Personalized monitoring trend (placeholder)
+% ============================================================
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.85\linewidth, height=5.5cm,
+  title={[PENDING] Personalized $z$-Score Trend (Synthetic Patient Example)},
+  title style={font=\small\bfseries, color=pending},
+  xlabel={Observation Index},
+  ylabel={$D_t$ (standard deviations from personal mean)},
+  xlabel style={font=\small},
+  ylabel style={font=\small},
+  xmin=1, xmax=20, ymin=-4, ymax=4,
+  grid=major, grid style={dashed, gray!30},
+  tick label style={font=\footnotesize}
+]
+% Dashed flag lines
+\addplot[red!70, dashed, thick, domain=1:20] {2};
+\addplot[red!70, dashed, thick, domain=1:20] {-2};
+% Placeholder data series
+\addplot[blue!60, dashed] coordinates {(1,0)(20,0)};
+\node[align=center, font=\small\bfseries, color=pending]
+     at (axis cs:10.5, 0) {[EXPERIMENTAL RESULTS PENDING]\\Data format: (obs\_index, z\_score)};
+\node[font=\scriptsize, color=red!70, right] at (axis cs:1,2.1) {$+2\sigma$ flag threshold};
+\node[font=\scriptsize, color=red!70, right] at (axis cs:1,-1.9) {$-2\sigma$ flag threshold};
+\end{axis}
+\end{tikzpicture}

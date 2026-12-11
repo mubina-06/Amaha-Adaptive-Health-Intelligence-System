@@ -1,0 +1,230 @@
+% ============================================================
+%  Section: Proposed Methodology
+% ============================================================
+\section{Proposed Methodology}
+\label{sec:methodology}
+
+This section describes the methodology of each subsystem.  Mathematical
+derivations are developed in \cref{sec:math}; pseudocode appears in
+\cref{sec:algorithms}.
+
+\subsection{Multimodal Data Acquisition}
+\label{sec:acquisition}
+
+Amaha collects information from four channels, as summarised in
+\cref{tab:modalities}:
+\begin{enumerate}
+  \item \textbf{Patient-reported symptoms and history}: structured fields
+  (symptom description, duration, pain scale 0--10) entered through the
+  Android form.  Free-text symptom descriptions are stored but not
+  semantically parsed in the current implementation.
+  \item \textbf{Wearable observations}: heart rate~(bpm), SpO\textsubscript{2}~(\%),
+  systolic and diastolic blood pressure~(mmHg), and body temperature~($^\circ$C).
+  These are submitted as typed \texttt{Observation} records with
+  \texttt{observation\_type} set to the corresponding SNOMED-compatible term.
+  The Android client reads from Android Health Connect where available.
+  \item \textbf{Environmental context}: ambient temperature~($^\circ$C),
+  relative humidity~(\%), and weather condition code retrieved from the
+  Open-Meteo API using the patient's registered location coordinates.
+  \item \textbf{Medical history}: structured profile fields (age, sex,
+  pre-existing conditions) stored as patient metadata.
+\end{enumerate}
+
+Each collected item is immediately validated by the Pydantic~v2 schema layer.
+Value range checks (e.g., SpO\textsubscript{2} $\in [70, 100]$\%) and temporal
+bounds (not more than 300~seconds in the future) are enforced at ingestion.
+Records failing validation are rejected with a 422 response; the client
+displays an inline error.
+
+\subsection{Data Quality and Reliability Assessment}
+\label{sec:quality}
+
+After schema validation, each observation passes through the quality scoring
+function (implemented in \texttt{observation\_service.py}).  The quality score
+$q_i \in [0.0, 1.0]$ is computed as:
+\begin{equation}
+  q_i = 1.0 - \Delta_{\text{missing}}(x_i) - \Delta_{\text{age}}(x_i)
+             - \Delta_{\text{source}}(x_i)
+  \label{eq:quality}
+\end{equation}
+where:
+\begin{itemize}
+  \item $\Delta_{\text{missing}} = 0.3$ if both numeric value and text value
+  are absent, otherwise $0.0$.
+  \item $\Delta_{\text{age}} = 0.2$ if the observation timestamp is more than
+  24~hours old at ingestion time, otherwise $0.0$.
+  \item $\Delta_{\text{source}} = 0.1$ if the source field is null or empty,
+  otherwise $0.0$.
+\end{itemize}
+The score is clipped to $[0.0, 1.0]$.  An observation with no value, stale
+timestamp, and no source attribution receives $q_i = 0.4$; an observation that
+is current, valued, and source-attributed receives $q_i = 1.0$.
+
+\textbf{Assumptions and limitations.} This is a heuristic approximation.  The
+three penalty weights were chosen by design to reflect the relative diagnostic
+relevance of each factor; they are not derived from a clinical study.  Sensor
+accuracy, inter-device variability, and motion artifact are not modelled at
+this stage.  The quality scoring function is stateless: it does not use
+historical observations to calibrate staleness thresholds per patient.
+
+\subsection{Reliability-Aware Multimodal Fusion}
+\label{sec:fusion}
+
+Observations across modalities must be combined into a single information
+state $s_t$ used by the adaptive acquisition engine.  Because different
+modalities have different units and clinical reference ranges, direct numeric
+combination is mathematically invalid.  Instead, Amaha applies a two-step
+process:
+\begin{enumerate}
+  \item \textbf{Modality-specific normalisation}: each numeric observation is
+  mapped to a clinical reference range $[r_{\min}, r_{\max}]$ specific to its
+  type to yield a dimensionless value $\tilde{x}_i \in [0,1]$.  Reference
+  ranges are stored as a lookup table in the backend configuration.
+  \item \textbf{Reliability-weighted aggregation}: the normalised values are
+  combined using a quality-weighted mean, as described in \cref{sec:math_fusion}.
+\end{enumerate}
+The fused information state $s_t$ is a compact summary used by the adaptive
+engine to estimate completeness and select the next acquisition action.
+
+\textbf{Important caveat.} The fused scalar is not a clinical risk score.  It
+is an internal representation of information completeness; it has no validated
+interpretation in terms of patient outcomes.  Downstream services that
+display any derived value to the patient include an explicit disclaimer.
+
+\subsection{Adaptive Information Acquisition}
+\label{sec:adaptive}
+
+\subsubsection{Motivation}
+
+Traditional health intake forms present every question to every user.  For a
+patient who has already submitted a full wearable observation set, asking for
+the same physiological values again adds burden without information gain.
+Conversely, for a patient whose only submission is a free-text symptom
+description, requesting structured vital signs substantially increases the
+quality of the subsequent assessment.
+
+\subsubsection{Acquisition Policy}
+
+At each acquisition step $t$, the system maintains an action set
+$\mathcal{A}_t$ containing all questions and measurement prompts that are:
+(a)~not yet answered or recorded, and (b)~not blocked by an active safety
+escalation.  The acquisition policy selects the action that maximises the
+heuristic objective:
+\begin{equation}
+  a_t^* = \argmax_{a \in \mathcal{A}_t}
+  \bigl[ \widehat{IG}(a \mid s_t) - \lambda\, C(a) - \gamma\, B(a) \bigr]
+  \label{eq:acquisition}
+\end{equation}
+where $\widehat{IG}(a \mid s_t)$ is a \emph{heuristic estimate} of the
+information gain of action $a$ given current state $s_t$; $C(a)$ is the
+acquisition cost of action $a$; $B(a)$ is the estimated patient burden; and
+$\lambda, \gamma \geq 0$ are penalty coefficients.  Full variable definitions
+appear in \cref{tab:notation}.
+
+\subsubsection{Heuristic Information-Gain Estimate}
+
+The exact information-gain computation requires a probabilistic model
+$p(\text{outcome} \mid s_t)$ that is not available in the current
+implementation.  Instead, Amaha uses a heuristic proxy:
+\begin{equation}
+  \widehat{IG}(a \mid s_t) =
+  \bigl(1 - \bar{q}_{a}\bigr) \cdot w_{\text{type}}(a)
+  \label{eq:ig_heuristic}
+\end{equation}
+where $\bar{q}_{a}$ is the mean quality score of any existing observations of
+the same type as action $a$ (set to 0 if no prior observation exists, meaning
+the action is fully novel), and $w_{\text{type}}(a)$ is a fixed priority weight
+assigned to the observation type.  This proxy scores actions higher when
+existing data quality is low or missing.  It is not equivalent to Shannon
+information gain; the distinction is explicitly noted in every system output
+that references this computation.
+
+\subsubsection{Cost and Burden Scores}
+
+$C(a)$ reflects the operational cost of acquiring information: wearable
+measurements that require device attachment score higher than a text question.
+$B(a)$ reflects patient effort: multi-step measurement protocols score higher
+than single-tap confirmations.  Both are encoded as ordinal values in the
+action configuration table.
+
+\subsection{Uncertainty-Aware Assessment}
+\label{sec:uncertainty}
+
+After each acquisition step, the system computes an overall assessment
+uncertainty $U_t$ as a function of the fraction of missing modalities and the
+mean data quality of collected observations:
+\begin{equation}
+  U_t = 1 - \frac{\sum_{i \in \mathcal{O}_t} q_i \cdot w_i}
+                 {\sum_{j=1}^{M} w_j}
+  \label{eq:uncertainty}
+\end{equation}
+where $\mathcal{O}_t$ is the set of modalities with at least one observation
+at time $t$, $q_i$ is the quality score of the best observation for modality
+$i$, $w_i$ is the modality importance weight, and $M$ is the total number of
+modalities configured.
+
+The assessment outcome is determined by comparing $U_t$ to two thresholds
+$\tau_{\text{low}} < \tau_{\text{high}}$:
+\begin{equation}
+  \text{Decision}(U_t) =
+  \begin{cases}
+    \textsc{Assess}  & U_t \leq \tau_{\text{low}} \\
+    \textsc{Acquire} & \tau_{\text{low}} < U_t \leq \tau_{\text{high}} \\
+    \textsc{Abstain} & U_t > \tau_{\text{high}}
+  \end{cases}
+  \label{eq:decision}
+\end{equation}
+
+\subsection{Safety-Constrained Screening}
+\label{sec:safety}
+
+The safety service operates independently of the acquisition pipeline.  It
+evaluates each submitted data payload against the list of threshold rules
+configured in \texttt{SAFETY\_RULES} (JSON in the environment file).  Only
+rules with \texttt{"reviewed": true} are evaluated, requiring an explicit
+administrator confirmation before any rule is active.  For each active rule,
+the service extracts the named field from the payload, applies the comparison
+operator (${>}, {\geq}, {<}, {\leq}, {=}$), and creates a persisted
+\texttt{Alert} if the threshold is exceeded.  The alert severity is set by the
+rule definition (e.g., \texttt{WARNING}, \texttt{CRITICAL}).  A linked
+assessment is updated with an escalation flag.
+
+\textbf{Critical design constraint.} No default safety rules are enabled.
+Enabling a rule requires deliberate administrator action and the explicit
+acknowledgement that the rule is not clinically validated.  This is not a
+clinically verified emergency-detection system.
+
+\subsection{Personalized Health Monitoring}
+\label{sec:personalised}
+
+The monitoring service computes descriptive statistics (count, mean, standard
+deviation, trend direction) per observation type per patient from the full
+observation history.  These statistics are displayed on the patient dashboard
+as an informational trend summary.
+
+A personalised deviation score, once sufficient history is available, is
+computed as a $z$-score relative to the patient's own mean and standard
+deviation:
+\begin{equation}
+  D_t = \frac{x_t - \mu_{\text{personal}}}{\sigma_{\text{personal}}}
+  \label{eq:zscore}
+\end{equation}
+where $\mu_{\text{personal}}$ and $\sigma_{\text{personal}}$ are the sample
+mean and standard deviation over all previous observations of the same type
+for the same patient.  A minimum of 10 prior observations is required before
+the system reports a personalised $z$-score; below this threshold the system
+reports ``insufficient history'' rather than a potentially misleading score.
+
+\textbf{Statistical interpretation.} Under a normality assumption,
+$|D_t| > 2$ places the new observation in the outer 5\% of the patient's
+historical distribution.  The system flags such events for attention but does
+not assert clinical significance.
+
+\subsection{System Implementation Summary}
+
+The system is fully implemented across two tiers: the Android client
+(\cref{fig:android}) and the FastAPI backend (\cref{fig:backend}).
+\Cref{tab:components} summarises all components and their implementation
+status.  \Cref{tab:modalities} lists all data modalities.
+\Cref{tab:quality_factors} specifies the quality scoring factors.
+\Cref{tab:complexity} provides algorithm complexity bounds.

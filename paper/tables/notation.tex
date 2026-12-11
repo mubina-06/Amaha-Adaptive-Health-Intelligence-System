@@ -1,0 +1,55 @@
+% ============================================================
+%  Table 6 – Mathematical Notation Reference
+% ============================================================
+\begin{table}[H]
+\centering
+\small
+\caption{Mathematical notation used throughout the paper.}
+\label{tab:notation}
+\begin{tabularx}{\linewidth}{l l X}
+\toprule
+\textbf{Symbol} & \textbf{Domain} & \textbf{Definition} \\
+\midrule
+$\mathcal{M}$ & Set & Set of information modalities, $|\mathcal{M}|=M$ \\
+$M$ & $\mathbb{Z}^+$ & Total number of modalities \\
+$i$ & $\{1,\ldots,M\}$ & Modality index \\
+$p$ & string & Patient identifier \\
+$t$ & $\mathbb{Z}_{\geq 0}$ & Acquisition step index \\
+$x_i$ & $\mathbb{R} \cup \{\varnothing\}$ & Observed value of modality $i$; $\varnothing$ if missing \\
+$m_i$ & $\{0,1\}$ & Missingness indicator: 1 if observed, 0 otherwise \\
+$q_i$ & $[0,1]$ & Data quality score of observation $i$ \\
+$w_i$ & $\mathbb{R}_{>0}$ & Importance weight of modality $i$ \\
+$\tilde{x}_i$ & $[0,1]$ & Normalised value of modality $i$ \\
+$r_i^{\min}, r_i^{\max}$ & $\mathbb{R}$ & Reference range for modality $i$ normalisation \\
+$F_t$ & $[0,1]$ & Reliability-weighted fused information state \\
+$U_t$ & $[0,1]$ & Assessment uncertainty at step $t$ \\
+$s_t$ & tuple & Information state: $\{(x_i,q_i,m_i)\}_i \cup \{U_t, H_p\}$ \\
+$H_p$ & record & Patient history metadata \\
+$\mathcal{A}_t$ & Set & Available (safe, unanswered) acquisition actions at step $t$ \\
+$a$ & action & Single acquisition action (question or measurement prompt) \\
+$a_t^*$ & action & Optimal acquisition action selected at step $t$ \\
+$\widehat{IG}(a \mid s_t)$ & $[0,1]$ & Heuristic information-gain estimate for action $a$ \\
+$\bar{q}_a$ & $[0,1]$ & Mean quality of existing observations of type $a$ \\
+$w_{\text{type}}(a)$ & $(0,1]$ & Priority weight of action type $a$ \\
+$C(a)$ & $[0,1]$ & Normalised acquisition cost of action $a$ \\
+$B(a)$ & $[0,1]$ & Normalised patient burden of action $a$ \\
+$\lambda$ & $\mathbb{R}_{\geq 0}$ & Cost penalty coefficient (default 0.3) \\
+$\gamma$ & $\mathbb{R}_{\geq 0}$ & Burden penalty coefficient (default 0.2) \\
+$\tau_1$ & $[0,1]$ & Lower uncertainty threshold (ASSESS boundary; default 0.3) \\
+$\tau_2$ & $[0,1]$ & Upper uncertainty threshold (ABSTAIN boundary; default 0.7) \\
+$\rho_t$ & $[0,1]$ & Information completeness ratio at step $t$ \\
+$\delta^{\text{val}}_i$ & $\{0, 0.3\}$ & Quality penalty: missing value \\
+$\delta^{\text{age}}_i$ & $\{0, 0.2\}$ & Quality penalty: temporal staleness \\
+$\delta^{\text{src}}_i$ & $\{0, 0.1\}$ & Quality penalty: absent source \\
+$\mu_i^{(p)}$ & $\mathbb{R}$ & Patient-specific sample mean for modality $i$ \\
+$\sigma_i^{(p)}$ & $\mathbb{R}_{\geq 0}$ & Patient-specific sample std.\ dev.\ for modality $i$ \\
+$D_t$ & $\mathbb{R}$ & Personalised $z$-score of observation $x_t$ \\
+$N$ & $\mathbb{Z}_{\geq 0}$ & Number of prior observations for patient $p$, type $i$ \\
+$N_{\min}$ & $\mathbb{Z}^+$ & Minimum observations for personalised baseline (default 10) \\
+$QRR$ & $[0,100]$\% & Question Reduction Rate \\
+$MIR$ & $[0,1]$ & Missing Information Rate \\
+$AR$ & $[0,1]$ & Abstention Rate \\
+$ACP$ & $\mathbb{R}_{\geq 0}$ & Acquisition Cost per Assessment \\
+\bottomrule
+\end{tabularx}
+\end{table}

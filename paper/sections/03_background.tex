@@ -1,0 +1,114 @@
+% ============================================================
+%  Section: Background and Motivation
+% ============================================================
+\section{Background and Motivation}
+\label{sec:background}
+
+\subsection{Rural Healthcare and the Information Gap}
+\label{sec:bg_rural}
+
+The World Health Organization estimates that more than half of the global
+population lives in rural areas yet is served by fewer than a quarter of the
+world's health workforce~\cite{who2021primary}.  In low- and middle-income
+countries, the shortage is more acute: rural communities commonly lack access
+to general practitioners, diagnostic laboratories, and medical imaging
+equipment~\cite{scott2020rural}.  Community health workers (CHWs) fill part
+of this gap, but their reach is limited by training, caseload, and geography.
+
+Digital health tools—mobile applications, cloud platforms, and wearable
+biosensors—have been proposed as force-multipliers for CHWs and for
+patient self-monitoring~\cite{mdhivraj2019mhealth}.  Practical deployment
+faces challenges: network connectivity is intermittent; smartphones vary in
+capability; and patients with limited digital literacy require simpler
+interfaces than typical clinical software.
+
+\subsection{Multimodal Health Monitoring}
+\label{sec:bg_multimodal}
+
+Modern health assessments draw from multiple information channels, including
+patient-reported symptoms, structured history, physiological measurements,
+laboratory results, medical imaging, and environmental context.  Integrating
+these heterogeneous modalities is fundamentally a \emph{fusion} problem:
+individual channels may be missing, noisy, or temporally misaligned, and their
+relative diagnostic utility depends on the clinical question being
+asked~\cite{ngiam2011multimodal,baltruvsaitis2018multimodal}.
+
+Consumer wearables now provide continuous or episodic access to heart rate,
+blood oxygen saturation~(SpO\textsubscript{2}), blood pressure, and body
+temperature at low cost~\cite{nair2021wearable,bhatt2020wearable}.  These
+signals are physiologically meaningful but carry measurement uncertainty
+arising from sensor placement, motion artifact, and device calibration.  Any
+fusion strategy that ignores data quality will propagate unreliable
+measurements into downstream decisions.
+
+\subsection{Adaptive Information Acquisition}
+\label{sec:bg_adaptive}
+
+Sequential, adaptive information collection—deciding \emph{which question to
+ask next} given answers already received—has been studied under several
+frameworks: active learning~\cite{settles2009active}, Bayesian optimal
+experimental design~\cite{lindley1956measure}, and partially observable
+Markov decision processes~\cite{hauskrecht2000value}.  In healthcare, the
+analogous problem has been addressed through computerized adaptive
+testing~(CAT) for symptom questionnaires~\cite{gibbons2016cat},
+active-feature-acquisition
+strategies~\cite{janisch2019classification,shim2018joint}, and cost-sensitive
+diagnostic reasoning~\cite{kachuee2019opportunistic}.
+
+The unifying principle is that the \emph{information gain} of a question
+depends on the current state of knowledge: a question whose answer is already
+strongly predicted by existing observations adds little new information and
+carries unnecessary cost and burden.  A well-designed acquisition policy
+focuses questions where uncertainty is highest, subject to practical
+constraints on cost and patient effort.
+
+\subsection{Uncertainty-Aware Machine Learning in Healthcare}
+\label{sec:bg_uncertainty}
+
+Uncertainty quantification~(UQ) in machine learning has matured considerably
+through Bayesian deep learning~\cite{gal2016dropout}, conformal
+prediction~\cite{angelopoulos2021gentle}, and ensemble
+methods~\cite{lakshminarayanan2017simple}.  In clinical decision support,
+expressing uncertainty is not merely a methodological nicety: an overconfident
+system may give wrong information with false authority, whereas an
+under-confident system will abstain excessively and provide no value.  The
+\emph{selective prediction} framework formalises this trade-off, allowing a
+model to abstain when its confidence falls below a threshold and to report a
+summary only when it is sufficiently
+certain~\cite{geifman2017selective,chow1970optimum}.
+
+\subsection{Safety in Clinical Decision-Support Systems}
+\label{sec:bg_safety}
+
+Clinical decision-support systems~(CDSSs) are subject to patient-safety
+requirements that differ fundamentally from general software.  A CDSS that
+produces a delayed alert for a deteriorating patient, or that processes an
+emergency presentation through a routine questioning flow, can contribute to
+harm~\cite{sittig2008eight}.  The prevailing design principle is that
+safety-critical rules must operate \emph{independently} and with higher
+priority than any analytical pipeline, so that threshold violations preempt
+normal processing and trigger immediate
+escalation~\cite{clifton2015probabilistic}.
+
+\subsection{Personalized Health Monitoring}
+\label{sec:bg_personalised}
+
+Population-level reference ranges for physiological parameters capture central
+tendencies but mask substantial individual variation.  A resting heart rate of
+50~bpm is normal for a trained athlete but potentially alarming for a sedentary
+individual with no prior bradycardia~\cite{sasaki2010personalised}.  Personalised
+monitoring systems maintain individual baselines and report deviations in terms
+of personal $z$-scores rather than fixed thresholds, thereby reducing both
+false positives and false negatives relative to population-average
+rules~\cite{clifton2015probabilistic}.
+
+\subsection{Research Motivation Summary}
+\label{sec:bg_motivation}
+
+The combination of fixed-form questionnaires, quality-agnostic fusion, absent
+uncertainty quantification, and population-level baselines creates a
+structural performance gap in existing health-monitoring tools—particularly
+for rural deployment where every patient interaction is costly and must be
+efficient.  Amaha is designed to address each of these gaps simultaneously
+within a single research prototype.  The following section reviews prior work
+in depth and identifies the precise gap that this system targets.

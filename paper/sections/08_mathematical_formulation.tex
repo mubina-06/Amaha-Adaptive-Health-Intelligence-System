@@ -1,0 +1,314 @@
+% ============================================================
+%  Section: Mathematical Formulation
+% ============================================================
+\section{Mathematical Formulation}
+\label{sec:math}
+
+This section presents the complete formal mathematical framework underlying
+Amaha.  For every equation we define all variables, state assumptions, provide
+interpretation, indicate units where applicable, and state implementation
+status.  \Cref{tab:notation} summarises all symbols.
+
+\input{tables/notation}
+
+% ------------------------------------------------------------------
+\subsection{Multimodal Input Representation}
+\label{sec:math_input}
+
+Let $\mathcal{M} = \{1, 2, \ldots, M\}$ denote the set of $M$ information
+modalities available to the system.  For patient $p$ at assessment step $t$,
+let $x_{i}^{(p,t)}$ denote the most recent observation of modality $i$.
+Modality $i$ is \emph{observed} at step $t$ if at least one measurement with
+quality score $q_i > 0$ has been recorded; otherwise it is \emph{missing}
+($x_i = \varnothing$).
+
+Define the missingness indicator:
+\begin{equation}
+  m_i^{(p,t)} =
+  \begin{cases} 1 & \text{if } x_i^{(p,t)} \neq \varnothing \\ 0 & \text{otherwise}
+  \end{cases}
+  \label{eq:missing}
+\end{equation}
+
+The completeness ratio at step $t$ is:
+\begin{equation}
+  \rho_t = \frac{\sum_{i=1}^{M} m_i^{(p,t)}}{M} \in [0, 1]
+  \label{eq:completeness}
+\end{equation}
+
+\textit{Units: dimensionless.}
+\textit{Interpretation: $\rho_t = 1$ means all modalities have been observed;
+$\rho_t = 0$ means no data has been collected.}
+\textit{Status: implemented.}
+
+% ------------------------------------------------------------------
+\subsection{Data Completeness and Quality Scoring}
+\label{sec:math_quality}
+
+Three penalty terms reduce the base quality score of 1.0 for each observation
+$x_i$ (reproduced from \cref{eq:quality} with explicit variable definitions):
+\begin{equation}
+  q_i = \max\!\left(0,\; 1 - \delta^{\text{val}}_i - \delta^{\text{age}}_i
+                         - \delta^{\text{src}}_i \right)
+  \label{eq:quality_full}
+\end{equation}
+
+\begin{align}
+  \delta^{\text{val}}_i &=
+    \begin{cases} 0.3 & \text{if } x_i\text{ has no numeric or text value} \\ 0 & \text{otherwise} \end{cases}
+  \label{eq:dval}\\
+  \delta^{\text{age}}_i &=
+    \begin{cases} 0.2 & \text{if } \Delta t_i > 24\text{ h} \\ 0 & \text{otherwise} \end{cases}
+  \label{eq:dage}\\
+  \delta^{\text{src}}_i &=
+    \begin{cases} 0.1 & \text{if source field is null or empty} \\ 0 & \text{otherwise} \end{cases}
+  \label{eq:dsrc}
+\end{align}
+
+Here $\Delta t_i = t_{\text{ingest}} - t_{\text{record}}$ is the age of the
+observation at ingestion time.  The penalty weights $(0.3, 0.2, 0.1)$
+represent the relative importance of the three factors; they are design
+choices, not statistically estimated parameters.
+\textit{Status: implemented in \texttt{observation\_service.py}.}
+
+% ------------------------------------------------------------------
+\subsection{Modality-Specific Normalisation}
+\label{sec:math_normalise}
+
+Because modalities carry different physical units (bpm, \%, mmHg, $^\circ$C),
+direct numeric combination is dimensionally invalid.  Each observed value is
+normalised to $[0, 1]$ using a reference interval $[r_i^{\min}, r_i^{\max}]$
+specific to observation type $i$:
+\begin{equation}
+  \tilde{x}_i =
+  \mathrm{clip}\!\left(\frac{x_i - r_i^{\min}}{r_i^{\max} - r_i^{\min}},\; 0,\; 1\right)
+  \label{eq:normalise}
+\end{equation}
+
+Reference intervals used in the prototype are listed in \cref{tab:modalities}.
+These are approximations derived from published population normal ranges; they
+are not individual or clinically validated thresholds.
+\textit{Status: proposed; full implementation in progress.}
+
+% ------------------------------------------------------------------
+\subsection{Reliability-Weighted Multimodal Fusion}
+\label{sec:math_fusion}
+
+Let $w_i > 0$ be the importance weight of modality $i$, encoding its relative
+diagnostic relevance.  The reliability-weighted fused information state is:
+\begin{equation}
+  F_t = \frac{\displaystyle\sum_{i=1}^{M} m_i\, q_i\, w_i\, \tilde{x}_i}
+             {\displaystyle\sum_{i=1}^{M} m_i\, q_i\, w_i}
+  \label{eq:fusion}
+\end{equation}
+
+$F_t \in [0, 1]$ is defined only when $\sum m_i q_i w_i > 0$ (at least one
+observation with positive quality exists); otherwise the system transitions
+to \textsc{Acquire}.
+
+\textbf{Limitations.} $F_t$ collapses all modalities to a single scalar, losing
+modality-specific information.  A vector-valued state representation would be
+preferable and is planned for a future stage.  The importance weights $w_i$ are
+currently uniform; learning them from labelled data is future work.
+\textit{Status: formulated; heuristic implementation in progress.}
+
+% ------------------------------------------------------------------
+\subsection{Adaptive Information Acquisition Objective}
+\label{sec:math_adaptive}
+
+\begin{definition}[Information State]
+  The information state at step $t$ is the tuple
+  $s_t = \bigl(\{(x_i, q_i, m_i)\}_{i=1}^{M},\; U_t,\; H_p\bigr)$,
+  where $H_p$ denotes patient history metadata.
+\end{definition}
+
+\begin{definition}[Acquisition Action]
+  An acquisition action $a \in \mathcal{A}_t$ is a question or measurement
+  prompt that requests information about one modality not yet fully observed or
+  with quality below a minimum threshold.
+\end{definition}
+
+The acquisition objective (reproduced from \cref{eq:acquisition}):
+\begin{equation}
+  a_t^* = \argmax_{a \in \mathcal{A}_t}
+  \underbrace{\widehat{IG}(a \mid s_t)}_{\text{heuristic info gain}}
+  - \lambda\, \underbrace{C(a)}_{\text{cost}}
+  - \gamma\, \underbrace{B(a)}_{\text{burden}}
+  \label{eq:acquisition_full}
+\end{equation}
+
+\paragraph{Variable definitions.}
+\begin{itemize}
+  \item $a_t^*$: the optimal acquisition action at step $t$.
+  \item $\mathcal{A}_t$: the set of permissible (safe, unanswered) actions
+  at step $t$.
+  \item $\widehat{IG}(a \mid s_t)$: heuristic information-gain estimate,
+  defined in \cref{eq:ig_heuristic}.  \emph{Not equivalent to Shannon mutual
+  information.}
+  \item $C(a) \in [0, 1]$: normalised acquisition cost (time, device
+  requirement, connectivity).
+  \item $B(a) \in [0, 1]$: normalised patient burden (cognitive load, physical
+  effort, intrusiveness).
+  \item $\lambda \geq 0$: cost penalty coefficient (default: 0.3).
+  \item $\gamma \geq 0$: burden penalty coefficient (default: 0.2).
+\end{itemize}
+
+\paragraph{Heuristic information-gain proxy.}
+\begin{equation}
+  \widehat{IG}(a \mid s_t) = (1 - \bar{q}_{a})\cdot w_{\text{type}}(a)
+  \label{eq:ig_full}
+\end{equation}
+where $\bar{q}_a = 0$ if no observation of type $a$ exists yet, and
+$\bar{q}_a \in (0, 1]$ otherwise.  Higher gain is assigned to actions where
+existing data quality is poor or the action type is highly weighted.
+
+\textbf{Relationship to Bayesian information gain.}  The theoretically exact
+form of information gain is:
+\begin{equation}
+  IG(a \mid s_t) = H\!\bigl(Y \mid s_t\bigr) - \mathbb{E}_{x_a}\!\bigl[H(Y \mid s_t, x_a)\bigr]
+  \label{eq:ig_exact}
+\end{equation}
+where $Y$ is the assessment outcome random variable and $H(\cdot)$ is entropy.
+Computing~\cref{eq:ig_exact} requires a generative model $p(x_a \mid s_t)$ and
+a posterior over outcomes $p(Y \mid s_t, x_a)$.  Neither is available in the
+current implementation; \cref{eq:ig_full} is an explicit heuristic
+approximation.
+\textit{Status: heuristic approximation implemented; Bayesian version is
+future work.}
+
+% ------------------------------------------------------------------
+\subsection{Uncertainty Estimation}
+\label{sec:math_uncertainty}
+
+Assessment uncertainty at step $t$ is:
+\begin{equation}
+  U_t = 1 - \frac{\displaystyle\sum_{i=1}^{M} m_i\, q_i\, w_i}
+                 {\displaystyle\sum_{j=1}^{M} w_j}
+  \label{eq:uncertainty_full}
+\end{equation}
+
+$U_t \in [0, 1]$.  When all modalities are observed with perfect quality
+($q_i = 1$, $m_i = 1$ for all $i$), $U_t = 0$.  When no data is available,
+$U_t = 1$.
+
+\textbf{Assumptions.} This uncertainty measure captures \emph{data
+incompleteness and quality}, not \emph{model epistemic uncertainty}.  It does
+not account for irreducible aleatoric uncertainty from noisy measurements.
+\textit{Status: implemented.}
+
+% ------------------------------------------------------------------
+\subsection{Three-Way Abstention Mechanism}
+\label{sec:math_abstain}
+
+The three-way decision from \cref{eq:decision} is reproduced:
+\begin{equation}
+  \text{Decision}(U_t) =
+  \begin{cases}
+    \textsc{Assess}  & U_t \leq \tau_1 \\
+    \textsc{Acquire} & \tau_1 < U_t \leq \tau_2 \\
+    \textsc{Abstain} & U_t > \tau_2
+  \end{cases}
+  \label{eq:decision_full}
+\end{equation}
+Default thresholds: $\tau_1 = 0.3$, $\tau_2 = 0.7$ (configurable).
+
+\textbf{Relationship to selective prediction.}  Geifman and
+El-Yaniv~\cite{geifman2017selective} show that for a classifier with a
+confidence function $\kappa(x)$, the selective risk is:
+\begin{equation}
+  R(f, g) = \frac{1}{n}\sum_{i=1}^{n} \ell(f(x_i), y_i)\cdot \mathbf{1}[g(x_i) = 1]
+  \label{eq:selective_risk}
+\end{equation}
+where $g$ is the selection function.  Abstaining when $U_t > \tau_2$ is a
+threshold-based selection function; the threshold $\tau_2$ trades coverage
+(fraction of non-abstained assessments) against risk.  Optimal threshold
+calibration is future work.
+\textit{Status: implemented.}
+
+% ------------------------------------------------------------------
+\subsection{Personalized Deviation Score}
+\label{sec:math_personalised}
+
+For patient $p$ with $N \geq 10$ prior observations of type $i$:
+\begin{equation}
+  \mu_i^{(p)} = \frac{1}{N}\sum_{k=1}^{N} x_i^{(p,k)}, \qquad
+  \sigma_i^{(p)} = \sqrt{\frac{1}{N-1}\sum_{k=1}^{N}\bigl(x_i^{(p,k)} - \mu_i^{(p)}\bigr)^2}
+  \label{eq:personal_stats}
+\end{equation}
+
+The personalised $z$-score for a new observation $x_t$:
+\begin{equation}
+  D_t = \frac{x_t - \mu_i^{(p)}}{\sigma_i^{(p)}}
+  \label{eq:personalised_z}
+\end{equation}
+
+\textbf{Minimum history requirement.} The sample standard deviation is not
+well-estimated with fewer than 10 observations; the system withholds $D_t$
+below this threshold.  The 10-observation threshold is a practical heuristic,
+not a statistically derived requirement.
+\textit{Units: standard deviations.  Interpretation: $|D_t| > 2$ places the
+observation in the extreme 5\% of the patient's personal history under a
+normality assumption.}
+\textit{Status: descriptive statistics implemented; full $z$-score computation
+proposed.}
+
+% ------------------------------------------------------------------
+\subsection{Trend Analysis}
+\label{sec:math_trend}
+
+A simple linear trend indicator is computed by comparing the latest
+observation to the oldest in a time window $[t - W, t]$ of length $W$ days:
+\begin{equation}
+  \text{trend}_i =
+  \begin{cases}
+    \uparrow & x_i^{(t)} > x_i^{(t-W)} \\
+    \downarrow & x_i^{(t)} < x_i^{(t-W)} \\
+    \leftrightarrow & x_i^{(t)} = x_i^{(t-W)}
+  \end{cases}
+  \label{eq:trend}
+\end{equation}
+A formal regression-based trend (slope of OLS fit over the window) is planned
+for a future implementation stage.
+\textit{Status: directional indicator implemented; regression-based trend
+proposed.}
+
+% ------------------------------------------------------------------
+\subsection{Evaluation Metrics}
+\label{sec:math_eval}
+
+Let $N_A$ and $N_F$ denote the number of questions asked per assessment by the
+adaptive and fixed strategies, respectively.  The question reduction rate is:
+\begin{equation}
+  QRR = \frac{N_F - N_A}{N_F} \times 100\%
+  \label{eq:qrr}
+\end{equation}
+
+The missing information rate for a set of $K$ completed assessments:
+\begin{equation}
+  MIR = \frac{1}{K}\sum_{j=1}^{K} \frac{\sum_{i=1}^{M}(1 - m_i^{(j)})}{M}
+  \label{eq:mir}
+\end{equation}
+
+The abstention rate:
+\begin{equation}
+  AR = \frac{\text{number of ABSTAIN decisions}}{K}
+  \label{eq:ar}
+\end{equation}
+
+Acquisition cost per assessment:
+\begin{equation}
+  \text{ACP} = \frac{1}{K}\sum_{j=1}^{K} \sum_{t} C(a_t^{(j)})
+  \label{eq:acp}
+\end{equation}
+\textit{Status: metrics defined; experimental results pending.}
+
+For classification experiments (if ground-truth labels are available on a
+suitable dataset):
+\begin{align}
+  \text{Precision} &= \frac{TP}{TP + FP} \label{eq:precision}\\
+  \text{Recall}    &= \frac{TP}{TP + FN} \label{eq:recall}\\
+  F_1              &= 2\cdot\frac{\text{Precision}\cdot\text{Recall}}
+                                 {\text{Precision}+\text{Recall}} \label{eq:f1}
+\end{align}
+\textit{Note: classification metrics are reported only if a valid labelled
+evaluation dataset is used.  They are not currently available.}

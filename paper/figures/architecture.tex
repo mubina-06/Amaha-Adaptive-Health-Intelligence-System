@@ -1,0 +1,553 @@
+% ============================================================
+%  figures/architecture.tex
+%  All architecture, workflow, ERD, and sequence diagrams
+%  Included multiple times from main sections with \label switching
+% ============================================================
+
+% ---- Shared TikZ Styles -----------------------------------
+\tikzset{
+  block/.style={
+    rectangle, rounded corners=4pt, draw=accent, fill=boxbg,
+    text width=5.2cm, minimum height=0.8cm, align=center,
+    font=\small\sffamily
+  },
+  smallblock/.style={
+    rectangle, rounded corners=3pt, draw=accent!70, fill=white,
+    text width=3.8cm, minimum height=0.7cm, align=center,
+    font=\footnotesize\sffamily
+  },
+  decision/.style={
+    diamond, draw=accent, fill=yellow!15,
+    text width=2.4cm, align=center,
+    font=\footnotesize\sffamily, aspect=2
+  },
+  arr/.style={-{Stealth[length=5pt]}, thick, draw=accent!80},
+  arrd/.style={-{Stealth[length=5pt]}, thick, draw=red!70, dashed},
+  section_header/.style={
+    rectangle, fill=accent, text=white, rounded corners=2pt,
+    text width=5.2cm, minimum height=0.7cm, align=center,
+    font=\small\sffamily\bfseries
+  }
+}
+
+% ===========================================================
+%  Figure 1 – Overall System Architecture
+% ===========================================================
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.55cm and 1.5cm]
+
+  % --- Column 1: Mobile Client ---
+  \node[section_header] (hdr1) {Mobile Client};
+  \node[block, below=0.3cm of hdr1] (patient)   {Patient};
+  \node[block, below=of patient]    (android)   {Android Application\\(Kotlin + Jetpack Compose)};
+  \node[block, below=of android]    (pia)       {Patient Information Acquisition\\(Symptoms, History)};
+  \node[block, below=of pia]        (wear)      {Wearable Integration\\(Health Connect)};
+  \node[block, below=of wear]       (env)       {Environmental Information\\(Open-Meteo API)};
+
+  % --- Column 2: Backend ---
+  \node[section_header, right=1.6cm of hdr1] (hdr2) {FastAPI Backend};
+  \node[block, below=0.3cm of hdr2]  (gateway)  {API Gateway + Auth\\(JWT Bearer)};
+  \node[block, below=of gateway]     (dqe)      {Data Quality Evaluation\\(Pydantic v2 + Heuristic)};
+  \node[block, below=of dqe]         (fusion)   {Reliability-Aware Fusion\\(Quality-Weighted)};
+  \node[block, below=of fusion]      (safety)   {Safety Screening\\(Rule-Based, Independent)};
+  \node[block, below=of safety]      (adaptive) {Adaptive Intelligence Engine\\(Heuristic AIA)};
+  \node[block, below=of adaptive]    (uaa)      {Uncertainty-Aware Assessment\\(ASSESS / ACQUIRE / ABSTAIN)};
+  \node[block, below=of uaa]         (monitor)  {Personalized Monitoring\\(Descriptive Statistics)};
+  \node[block, below=of monitor]     (dashboard){Patient Dashboard};
+
+  % --- Arrows within column 1 ---
+  \draw[arr] (patient)  -- (android);
+  \draw[arr] (android)  -- (pia);
+  \draw[arr] (pia)      -- (wear);
+  \draw[arr] (wear)     -- (env);
+
+  % --- Cross arrows ---
+  \draw[arr] (android.east)  -- ++(0.4,0) |- (gateway.west);
+  \draw[arr] (pia.east)      -- ++(0.3,0) |- (gateway.west);
+  \draw[arr] (wear.east)     -- ++(0.3,0) |- (gateway.west);
+  \draw[arr] (env.east)      -- ++(0.3,0) |- (dqe.west);
+
+  % --- Arrows within column 2 ---
+  \draw[arr] (gateway)  -- (dqe);
+  \draw[arr] (dqe)      -- (fusion);
+  \draw[arr] (fusion)   -- (safety);
+  \draw[arr] (safety)   -- (adaptive);
+  \draw[arr] (adaptive) -- (uaa);
+  \draw[arr] (uaa)      -- (monitor);
+  \draw[arr] (monitor)  -- (dashboard);
+
+  % --- Safety escalation bypass ---
+  \draw[arrd] (safety.east) -- ++(0.6,0) node[right, font=\scriptsize\sffamily, text=red!70]
+              {Emergency\\Escalation} |- ++(0, -4.5) -- (dashboard.east);
+
+  % --- Return arrow ---
+  \draw[arr] (dashboard.west) -- ++(-0.5,0) |- (android.south east);
+
+\end{tikzpicture}
+\caption{Overall Amaha system architecture showing the five-tier data flow
+from patient through mobile client, FastAPI backend, intelligence engine, and
+monitoring dashboard.  The dashed red line shows the safety escalation bypass
+path that circumvents the adaptive acquisition loop upon detection of a
+threshold violation.}
+\label{fig:architecture}
+\end{figure}
+
+% ===========================================================
+%  Figure 2 – Android Application Architecture
+% ===========================================================
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.5cm]
+
+\node[section_header, text width=9cm] (title) {Android Application Architecture (MVVM)};
+
+\node[smallblock, below=0.4cm of title, xshift=-3.5cm] (ui)     {UI Layer\\Jetpack Compose Screens};
+\node[smallblock, below=0.4cm of title]                (vm)     {ViewModel Layer\\StateFlow + Hilt};
+\node[smallblock, below=0.4cm of title, xshift=3.5cm]  (repo)   {Repository Layer\\Retrofit + Room};
+
+\node[smallblock, below=1.2cm of ui]   (consent)  {Consent Screen};
+\node[smallblock, below=0.3cm of consent] (profile) {Patient Profile};
+\node[smallblock, below=0.3cm of profile] (symptom) {Symptom Entry};
+\node[smallblock, below=0.3cm of symptom] (wscreen) {Wearable Screen};
+\node[smallblock, below=0.3cm of wscreen] (dash)    {Monitoring Dashboard};
+
+\node[smallblock, below=1.2cm of repo]  (api)      {Retrofit API Client};
+\node[smallblock, below=0.3cm of api]   (room)     {Room Local Cache};
+\node[smallblock, below=0.3cm of room]  (ds)       {DataStore Prefs};
+\node[smallblock, below=0.3cm of ds]    (hc)       {Health Connect\\(scaffolded)};
+
+\draw[arr] (ui) -- (vm); \draw[arr] (vm) -- (repo);
+\draw[arr] (repo) -- ++(0,-0.5) -- ++(-7,0) -- (ui.south);
+
+\end{tikzpicture}
+\caption{Android application internal architecture following the MVVM pattern.
+Compose screens observe StateFlow from ViewModels; ViewModels coordinate with
+the Repository which manages remote API calls via Retrofit and local caching
+via Room.}
+\label{fig:android}
+\end{figure}
+
+% ===========================================================
+%  Figure 3 – Backend Architecture
+% ===========================================================
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.45cm, every node/.style={font=\footnotesize\sffamily}]
+
+\node[section_header, text width=11cm] (hdr) {FastAPI Backend Layer Architecture};
+
+\node[block, below=0.4cm of hdr, text width=10.5cm] (config)
+      {\texttt{config.py} — Pydantic-Settings from \texttt{.env}};
+\node[block, below=of config, text width=10.5cm] (db)
+      {\texttt{database.py} — SQLAlchemy 2.x Engine · SQLite · UTC Timestamps};
+\node[block, below=of db, text width=10.5cm] (models)
+      {\texttt{models/} — Patient · Observation · Assessment · Alert · User};
+\node[block, below=of models, text width=10.5cm] (schemas)
+      {\texttt{schemas/} — Pydantic v2 Validation · Range Checks · Temporal Bounds};
+\node[block, below=of schemas, text width=10.5cm] (services)
+      {\texttt{services/} — Patient · Observation (+Quality) · Assessment · Safety · Monitoring · Auth};
+\node[block, below=of services, text width=10.5cm] (api)
+      {\texttt{api/} — Routers: /patients · /observations · /assessments · /safety · /monitoring · /auth};
+\node[block, below=of api, text width=10.5cm] (main)
+      {\texttt{main.py} — App Factory · Middleware · CORS · Router Registration};
+
+\foreach \a/\b in {config/db, db/models, models/schemas, schemas/services, services/api, api/main}
+  \draw[arr] (\a) -- (\b);
+
+\end{tikzpicture}
+\caption{Layered backend architecture.  Each layer depends only on layers
+below it.  The service layer contains all business logic; API routers
+delegate entirely to services; models are only accessed via services.}
+\label{fig:backend}
+\end{figure}
+
+% ===========================================================
+%  Figure 4 – Multimodal Data Acquisition Workflow
+% ===========================================================
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.5cm and 2cm]
+
+\node[decision] (start)   {App Launch};
+\node[block, below=of start] (consent)  {Consent + Disclaimer};
+\node[block, below=of consent] (profile) {Patient Profile Entry};
+\node[decision, below=of profile] (hc_avail) {Health Connect\\Available?};
+\node[block, right=1.5cm of hc_avail] (hc_read) {Read Wearable\\Observations};
+\node[block, below=of hc_avail] (manual)   {Manual Measurement\\Entry (Optional)};
+\node[block, below=of manual]   (symptoms) {Symptom + History\\Form};
+\node[block, below=of symptoms] (weather)  {Fetch Weather\\(Open-Meteo)};
+\node[block, below=of weather]  (validate) {Schema Validation\\(Pydantic v2)};
+\node[decision, below=of validate] (valid) {All\\Valid?};
+\node[block, right=1.5cm of valid] (error)   {Return 422\\Inline Error};
+\node[block, below=of valid]    (quality)  {Quality Scoring\\(\cref{alg:quality})};
+
+\draw[arr] (start) -- (consent);
+\draw[arr] (consent) -- (profile);
+\draw[arr] (profile) -- (hc_avail);
+\draw[arr] (hc_avail) -- node[left,font=\scriptsize]{No} (manual);
+\draw[arr] (hc_avail) -- node[above,font=\scriptsize]{Yes} (hc_read);
+\draw[arr] (hc_read) |- (symptoms);
+\draw[arr] (manual) -- (symptoms);
+\draw[arr] (symptoms) -- (weather);
+\draw[arr] (weather) -- (validate);
+\draw[arr] (validate) -- (valid);
+\draw[arr] (valid) -- node[left,font=\scriptsize]{Yes} (quality);
+\draw[arrd] (valid) -- node[above,font=\scriptsize]{No} (error);
+\draw[arr] (error) |- (validate);
+
+\end{tikzpicture}
+\caption{Multimodal data acquisition workflow from application launch to
+quality-scored observation set.  The dashed red arrow represents the error
+feedback loop for invalid observations.}
+\label{fig:acquisition_workflow}
+\end{figure}
+
+% ===========================================================
+%  Figure 5 – Wearable and Environmental Integration
+% ===========================================================
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.5cm and 1.8cm]
+
+\node[block] (hc)      {Android Health Connect\\Permission Request};
+\node[block, below=of hc] (hcread)  {Read: HR, SpO2,\\BP, Temperature};
+\node[block, below=of hcread] (hcstore) {Store as Observation\\(source=health\_connect)};
+
+\node[block, right=2.2cm of hc]   (gps)    {Patient Location\\(registered GPS coords)};
+\node[block, below=of gps]         (omapi)  {Open-Meteo API\\Request};
+\node[decision, below=of omapi]    (omok)   {API\\Response OK?};
+\node[block, below=of omok]        (omstore){Store: Temp, Humidity,\\Weather Code};
+\node[block, right=1.5cm of omok]  (omfail) {Log Failure;\\$x_i = \varnothing$};
+
+\draw[arr] (hc) -- (hcread) -- (hcstore);
+\draw[arr] (gps) -- (omapi) -- (omok);
+\draw[arr] (omok) -- node[left,font=\scriptsize]{Yes} (omstore);
+\draw[arrd] (omok) -- node[above,font=\scriptsize]{No} (omfail);
+
+\end{tikzpicture}
+\caption{Wearable and environmental context integration.  Health Connect
+provides physiological readings when available.  Open-Meteo supplies
+environmental context using the patient's registered location.}
+\label{fig:wearable_env}
+\end{figure}
+
+% ===========================================================
+%  Figure 6 – Data Quality and Reliability Evaluation
+% ===========================================================
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.5cm]
+
+\node[block]                (obs)    {Incoming Observation $x_i$};
+\node[block, below=of obs]  (val)    {Check: value or value\_text present?};
+\node[block, below=of val]  (age)    {Check: $\Delta t < 24$ h?};
+\node[block, below=of age]  (src)    {Check: source field non-empty?};
+\node[block, below=of src]  (sum)    {Sum Penalties; Clip to $[0,1]$};
+\node[block, below=of sum]  (persist){Persist $q_i$ on Observation entity};
+
+\draw[arr] (obs) -- (val) -- (age) -- (src) -- (sum) -- (persist);
+
+\node[right=0.6cm of val, font=\scriptsize\sffamily, text=red!70] {$-0.3$ if absent};
+\node[right=0.6cm of age, font=\scriptsize\sffamily, text=red!70] {$-0.2$ if stale};
+\node[right=0.6cm of src, font=\scriptsize\sffamily, text=red!70] {$-0.1$ if missing};
+
+\end{tikzpicture}
+\caption{Data quality scoring pipeline.  Three penalty checks are applied
+sequentially and the resulting score $q_i \in [0,1]$ is persisted alongside
+the observation.}
+\label{fig:quality_pipeline}
+\end{figure}
+
+% ===========================================================
+%  Figure 7 – Reliability-Aware Fusion
+% ===========================================================
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.5cm and 1.0cm]
+
+\node[block] (mod1) {Modality 1\\$x_1, q_1, w_1$};
+\node[block, below=0.4cm of mod1] (mod2) {Modality 2\\$x_2, q_2, w_2$};
+\node[block, below=0.4cm of mod2] (modn) {$\vdots$\quad Modality $M$\\$x_M, q_M, w_M$};
+
+\node[block, right=2cm of mod2] (norm) {Modality-Specific\\Normalisation $\tilde{x}_i$};
+\node[block, right=2cm of norm] (fuse) {Reliability-Weighted\\Fusion $F_t$~(\cref{eq:fusion})};
+\node[block, right=2cm of fuse] (unc)  {Uncertainty Score\\$U_t$~(\cref{eq:uncertainty_full})};
+
+\draw[arr] (mod1) -| (norm);
+\draw[arr] (mod2) -- (norm);
+\draw[arr] (modn) -| (norm);
+\draw[arr] (norm) -- (fuse);
+\draw[arr] (fuse) -- (unc);
+
+\end{tikzpicture}
+\caption{Reliability-aware multimodal fusion.  Each modality is normalised
+to a common scale before quality-weighted combination.  The fused state $F_t$
+and uncertainty score $U_t$ are passed to the assessment engine.}
+\label{fig:fusion_diagram}
+\end{figure}
+
+% ===========================================================
+%  Figure 8 – Adaptive Information Acquisition Workflow
+% ===========================================================
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.55cm]
+
+\node[block]                (init)   {Initialise State $s_0$\\from existing observations};
+\node[block, below=of init]  (unc)   {Compute $U_t$~(\cref{eq:uncertainty_full})};
+\node[decision, below=of unc] (dec)  {$U_t \leq \tau_1$?};
+\node[block, right=2cm of dec] (done){Transition to\\ASSESS / ABSTAIN};
+\node[block, below=of dec]   (score) {Score all $a \in \mathcal{A}_t$\\via~(\cref{eq:acquisition_full})};
+\node[block, below=of score] (best)  {Select $a^* = \argmax$};
+\node[block, below=of best]  (prompt){Present question/\\measurement to patient};
+\node[block, below=of prompt] (recv) {Collect $x_{a^*}$; compute $q_{a^*}$};
+\node[block, below=of recv]  (upd)   {Update $s_t$; remove $a^*$ from $\mathcal{A}_t$};
+
+\draw[arr] (init) -- (unc) -- (dec);
+\draw[arr] (dec)  -- node[above,font=\scriptsize]{Yes} (done);
+\draw[arr] (dec)  -- node[left, font=\scriptsize]{No}  (score);
+\draw[arr] (score)-- (best) -- (prompt) -- (recv) -- (upd);
+\draw[arr] (upd.west) -- ++(-1.5,0) |- (unc.west);
+
+\end{tikzpicture}
+\caption{Adaptive information acquisition loop.  The loop continues while
+uncertainty exceeds the lower threshold $\tau_1$ and unanswered actions
+remain.  On each iteration the highest-scoring action is selected,
+presented to the patient, and the state is updated.}
+\label{fig:adaptive_workflow}
+\end{figure}
+
+% ===========================================================
+%  Figure 9 – Uncertainty-Aware Decision Workflow
+% ===========================================================
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.6cm]
+
+\node[block]                (input) {Completed acquisition state\\$(\mathcal{X}, U_t)$};
+\node[decision, below=of input] (d1) {$U_t \leq \tau_1$?};
+\node[block, right=2cm of d1]   (assess) {\textsc{Assess}\\Build observation summary};
+\node[decision, below=of d1]    (d2) {$U_t \leq \tau_2$?};
+\node[block, right=2cm of d2]   (acquire){\textsc{Acquire}\\Request more information};
+\node[block, below=of d2]       (abstain){\textsc{Abstain}\\Uncertainty too high};
+\node[block, below=1.4cm of assess] (disc) {Append research disclaimer;\\Persist assessment};
+
+\draw[arr] (input) -- (d1);
+\draw[arr] (d1) -- node[above,font=\scriptsize]{Yes} (assess);
+\draw[arr] (d1) -- node[left, font=\scriptsize]{No}  (d2);
+\draw[arr] (d2) -- node[above,font=\scriptsize]{Yes} (acquire);
+\draw[arr] (d2) -- node[left, font=\scriptsize]{No}  (abstain);
+\draw[arr] (assess)  -- (disc);
+\draw[arr] (acquire) |- (disc);
+\draw[arr] (abstain) -- (disc);
+
+\end{tikzpicture}
+\caption{Uncertainty-aware three-way decision logic.  Uncertainty below
+$\tau_1$ produces an ASSESS output; between $\tau_1$ and $\tau_2$ produces
+ACQUIRE; above $\tau_2$ produces ABSTAIN.  All paths append a mandatory
+research disclaimer before persisting.}
+\label{fig:uncertainty_workflow}
+\end{figure}
+
+% ===========================================================
+%  Figure 10 – Safety Override and Escalation
+% ===========================================================
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.55cm]
+
+\node[block]                 (data)  {Incoming data payload $\mathbf{d}$};
+\node[block, below=of data]  (rules) {Iterate over reviewed safety rules};
+\node[decision, below=of rules] (match){Rule\\triggered?};
+\node[block, right=2cm of match] (alert){Create \& persist Alert\\(severity, message)};
+\node[decision, below=of alert] (crit) {Severity\\CRITICAL/WARNING?};
+\node[block, right=1.5cm of crit] (esc)  {Set escalation flag $e=1$\\Interrupt adaptive loop};
+\node[block, below=of crit]      (ack)  {Await acknowledgement\\from clinician/admin};
+\node[block, below=of match]     (cont) {Continue adaptive\\acquisition};
+
+\draw[arr] (data) -- (rules) -- (match);
+\draw[arr] (match) -- node[above,font=\scriptsize]{Yes} (alert);
+\draw[arr] (match) -- node[left,font=\scriptsize]{No} (cont);
+\draw[arr] (alert) -- (crit);
+\draw[arr] (crit) -- node[above,font=\scriptsize]{Yes} (esc);
+\draw[arr] (crit) -- node[left,font=\scriptsize]{No} (ack);
+
+\end{tikzpicture}
+\caption{Safety override and escalation pathway.  Safety rules are evaluated
+independently before adaptive acquisition.  A CRITICAL or WARNING trigger
+sets an escalation flag and interrupts the adaptive loop, ensuring the
+patient receives an immediate alert response.}
+\label{fig:safety_workflow}
+\end{figure}
+
+% ===========================================================
+%  Figure 11 – Personalized Monitoring
+% ===========================================================
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.5cm]
+
+\node[block]                (hist)   {Retrieve patient observation\\history for type $i$};
+\node[decision, below=of hist] (nmin){$N \geq N_{\min}=10$?};
+\node[block, right=2cm of nmin] (pop)  {Report population-level\\context only};
+\node[block, below=of nmin]   (stats) {Compute $\mu_i^{(p)}, \sigma_i^{(p)}$};
+\node[block, below=of stats]  (z)     {Compute $D_t = (x_t - \mu) / \sigma$};
+\node[decision, below=of z]   (flag)  {$|D_t| > 2$?};
+\node[block, right=2cm of flag] (alert2){Flag for attention\\(not a clinical alert)};
+\node[block, below=of flag]   (dash)  {Update monitoring\\dashboard};
+
+\draw[arr] (hist) -- (nmin);
+\draw[arr] (nmin) -- node[above,font=\scriptsize]{No}  (pop);
+\draw[arr] (nmin) -- node[left, font=\scriptsize]{Yes} (stats);
+\draw[arr] (stats)-- (z) -- (flag);
+\draw[arr] (flag) -- node[above,font=\scriptsize]{Yes} (alert2);
+\draw[arr] (flag) -- node[left, font=\scriptsize]{No}  (dash);
+\draw[arr] (alert2)|- (dash);
+\draw[arr] (pop)  |- (dash);
+
+\end{tikzpicture}
+\caption{Personalized monitoring workflow.  Below the minimum history
+threshold the system provides population-level context.  Once sufficient
+history is available, personalised $z$-scores are computed and extreme
+deviations are flagged for attention.}
+\label{fig:monitoring_workflow}
+\end{figure}
+
+% ===========================================================
+%  Figure 12 – Database Entity Relationship Diagram
+% ===========================================================
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  entity/.style={rectangle, draw=accent, fill=boxbg, rounded corners=3pt,
+                 minimum width=3cm, minimum height=0.7cm, font=\small\sffamily},
+  attr/.style={font=\scriptsize\sffamily, align=left},
+  rel/.style={draw=accent!80, thick}
+]
+
+\node[entity] (user)    at (0,0)    {\textbf{User}};
+\node[entity] (patient) at (5,0)    {\textbf{Patient}};
+\node[entity] (obs)     at (5,-3)   {\textbf{Observation}};
+\node[entity] (assess)  at (10,0)   {\textbf{Assessment}};
+\node[entity] (alert)   at (10,-3)  {\textbf{Alert}};
+
+% Attributes
+\node[attr, below=0.1cm of user]    {id, username, hashed\_pw\\created\_at};
+\node[attr, below=0.1cm of patient] {id, name, age, sex\\location, is\_active};
+\node[attr, below=0.1cm of obs]     {id, type, value, unit\\quality\_score, source\\recorded\_at};
+\node[attr, below=0.1cm of assess]  {id, status, questions\\answers, uncertainty\_note};
+\node[attr, below=0.1cm of alert]   {id, rule\_id, severity\\message, acknowledged};
+
+% Relationships
+\draw[rel] (user) -- node[above,font=\scriptsize]{owns} (patient);
+\draw[rel] (patient) -- node[right,font=\scriptsize]{has} (obs);
+\draw[rel] (patient) -- node[above,font=\scriptsize]{has} (assess);
+\draw[rel] (assess)  -- node[right,font=\scriptsize]{triggers} (alert);
+
+\end{tikzpicture}
+\caption{Database entity-relationship diagram.  A User owns zero or more
+Patient records.  Each Patient has zero or more Observations and
+Assessments.  Each Assessment may trigger zero or more Alerts.}
+\label{fig:erd}
+\end{figure}
+
+% ===========================================================
+%  Figure 13 – API Communication Sequence Diagram
+% ===========================================================
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  lifeline/.style={draw=accent!60, thick},
+  msg/.style={-{Stealth[length=4pt]}, draw=accent!80},
+  ret/.style={-{Stealth[length=4pt]}, draw=accent!50, dashed},
+  box/.style={rectangle, draw=accent, fill=boxbg, text width=2cm,
+              minimum height=0.5cm, align=center, font=\scriptsize\sffamily}
+]
+
+% Lifeline headers
+\node[box] (app)     at (0,0)    {Android App};
+\node[box] (gw)      at (3.5,0)  {FastAPI\\Gateway};
+\node[box] (svc)     at (7,0)    {Service\\Layer};
+\node[box] (db)      at (10.5,0) {SQLite DB};
+
+% Lifelines
+\foreach \x in {0, 3.5, 7, 10.5}
+  \draw[lifeline] (\x, -0.3) -- (\x, -8);
+
+% Messages
+\draw[msg] (0,-0.6)  -- node[above,font=\scriptsize]{POST /auth/token} (3.5,-0.6);
+\draw[ret] (3.5,-1.0)-- node[above,font=\scriptsize]{JWT token}        (0,-1.0);
+\draw[msg] (0,-1.5)  -- node[above,font=\scriptsize]{POST /observations} (3.5,-1.5);
+\draw[msg] (3.5,-1.9)-- node[above,font=\scriptsize]{validate + quality} (7,-1.9);
+\draw[msg] (7,-2.3)  -- node[above,font=\scriptsize]{INSERT observation}  (10.5,-2.3);
+\draw[ret] (3.5,-2.7)-- node[above,font=\scriptsize]{200 OK + quality}    (0,-2.7);
+\draw[msg] (0,-3.2)  -- node[above,font=\scriptsize]{POST /safety/check}  (3.5,-3.2);
+\draw[msg] (3.5,-3.6)-- node[above,font=\scriptsize]{eval rules}           (7,-3.6);
+\draw[ret] (3.5,-4.0)-- node[above,font=\scriptsize]{alerts / empty}       (0,-4.0);
+\draw[msg] (0,-4.5)  -- node[above,font=\scriptsize]{POST /assessments/start} (3.5,-4.5);
+\draw[msg] (3.5,-4.9)-- node[above,font=\scriptsize]{init assessment}       (7,-4.9);
+\draw[ret] (3.5,-5.3)-- node[above,font=\scriptsize]{ACQUIRE + questions}   (0,-5.3);
+\draw[msg] (0,-5.8)  -- node[above,font=\scriptsize]{POST /answer}          (3.5,-5.8);
+\draw[msg] (3.5,-6.2)-- node[above,font=\scriptsize]{update + recompute $U_t$}(7,-6.2);
+\draw[ret] (3.5,-6.6)-- node[above,font=\scriptsize]{ASSESS/ACQUIRE/ABSTAIN}(0,-6.6);
+\draw[msg] (0,-7.1)  -- node[above,font=\scriptsize]{GET /monitoring/trends} (3.5,-7.1);
+\draw[ret] (3.5,-7.5)-- node[above,font=\scriptsize]{trend summary}          (0,-7.5);
+
+\end{tikzpicture}
+\caption{API communication sequence for a complete adaptive assessment cycle.
+Dashed arrows represent responses; solid arrows represent requests.  The
+safety check executes before the assessment start, ensuring threshold
+violations are detected regardless of subsequent adaptive steps.}
+\label{fig:sequence}
+\end{figure}
+
+% ===========================================================
+%  Figure 14 – Complete Assessment Workflow
+% ===========================================================
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.4cm, every node/.style={font=\scriptsize\sffamily}]
+
+\node[block, text width=4.5cm]  (open)    {1. User opens application};
+\node[block, text width=4.5cm, below=of open]   (consent2)  {2. Consent + patient profile};
+\node[block, text width=4.5cm, below=of consent2] (symp)  {3. Symptom entry};
+\node[block, text width=4.5cm, below=of symp]   (hist)    {4. Medical history};
+\node[block, text width=4.5cm, below=of hist]   (wear2)   {5. Wearable permission + data};
+\node[block, text width=4.5cm, below=of wear2]  (env2)    {6. Environmental information};
+\node[block, text width=4.5cm, below=of env2]   (dval)    {7. Data validation (Pydantic)};
+\node[block, text width=4.5cm, below=of dval]   (dqual)   {8. Quality assessment};
+\node[block, text width=4.5cm, below=of dqual]  (rel)     {9. Reliability evaluation};
+\node[block, text width=4.5cm, below=of rel]    (fus)     {10. Multimodal fusion};
+
+\node[block, text width=4.5cm, right=2.5cm of open]    (safe)   {11. Safety screening (independent)};
+\node[block, text width=4.5cm, below=of safe]    (adaptive2)  {12. Adaptive question selection};
+\node[block, text width=4.5cm, below=of adaptive2] (addl)  {13. Additional info collection};
+\node[block, text width=4.5cm, below=of addl]    (uevals) {14. Uncertainty evaluation};
+\node[decision, text width=3cm, below=of uevals] (aaa)    {ASSESS /\\ACQUIRE /\\ABSTAIN};
+\node[block, text width=4.5cm, below=of aaa]     (sum2)   {16. Summary + disclaimer};
+\node[block, text width=4.5cm, below=of sum2]    (store)  {17. Secure observation storage};
+\node[block, text width=4.5cm, below=of store]   (dash2)  {18. Personalized dashboard};
+
+% Emergency bypass
+\node[block, text width=3cm, right=2cm of aaa, fill=red!10, draw=red!60]
+      (emerg) {15. Emergency escalation\\(bypasses adaptive loop)};
+
+\foreach \a/\b in {open/consent2, consent2/symp, symp/hist, hist/wear2,
+                   wear2/env2, env2/dval, dval/dqual, dqual/rel, rel/fus}
+  \draw[arr] (\a) -- (\b);
+
+\draw[arr] (fus.east) -- ++(0.3,0) |- (safe.west);
+\foreach \a/\b in {safe/adaptive2, adaptive2/addl, addl/uevals, uevals/aaa,
+                   aaa/sum2, sum2/store, store/dash2}
+  \draw[arr] (\a) -- (\b);
+
+\draw[arrd] (safe.east) -- ++(0.5,0) node[right]{Critical alert} |- (emerg.north);
+\draw[arrd] (emerg.south) |- (sum2.east);
+
+\end{tikzpicture}
+\caption{Complete 18-step assessment workflow.  The dashed red path shows
+emergency escalation: a safety rule violation bypasses steps 12--14 and
+proceeds directly to summary and storage with an alert included.}
+\label{fig:full_workflow}
+\end{figure}

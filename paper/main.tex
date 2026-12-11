@@ -1,0 +1,146 @@
+% ============================================================
+%  Amaha – Adaptive Health Intelligence System
+%  Main LaTeX Document
+%  Compile with: pdflatex -> bibtex -> pdflatex -> pdflatex
+%  Compatible with Overleaf (TeX Live 2023+)
+% ============================================================
+\documentclass[12pt,a4paper]{article}
+
+% ---------- Core Layout ----------
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+% ---------- Mathematics ----------
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{mathtools}
+
+% ---------- Graphics ----------
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, calc,
+                decorations.pathreplacing, backgrounds, matrix, chains}
+
+% ---------- Tables ----------
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{makecell}
+
+% ---------- Algorithms ----------
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\algnewcommand\algorithmicinput{\textbf{Input:}}
+\algnewcommand\algorithmicoutput{\textbf{Output:}}
+\algnewcommand\Input{\item[\algorithmicinput]}
+\algnewcommand\Output{\item[\algorithmicoutput]}
+
+% ---------- References & Links ----------
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,
+            linkcolor=blue!60!black,
+            citecolor=blue!60!black,
+            urlcolor=blue!60!black]{hyperref}
+\usepackage{cleveref}
+
+% ---------- Miscellaneous ----------
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{abstract}
+\usepackage{titlesec}
+\usepackage{url}
+\usepackage{soul}
+\usepackage{pdflscape}
+
+% ---------- Custom Colours ----------
+\definecolor{pending}{RGB}{180,0,0}
+\definecolor{boxbg}{RGB}{245,247,250}
+\definecolor{accent}{RGB}{0,90,160}
+
+% ---------- Theorem-like Environments ----------
+\newtheorem{definition}{Definition}[section]
+\newtheorem{proposition}{Proposition}[section]
+
+% ---------- Pending-results Box ----------
+\newcommand{\pendingbox}[1]{%
+  \vspace{4pt}
+  \noindent\colorbox{boxbg}{\parbox{\dimexpr\linewidth-2\fboxsep}{%
+    \color{pending}\textbf{[EXPERIMENTAL RESULTS PENDING]}\\
+    \normalcolor #1
+  }}
+  \vspace{4pt}
+}
+
+% ---------- Page Style ----------
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\small Adaptive Health Intelligence System}
+\lhead{\small Amaha: Research Prototype}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- Line Spacing ----------
+\setstretch{1.15}
+
+% ---------- Title Information ----------
+\title{%
+  \textbf{An Adaptive Multimodal AI Health Assistant for Rural Communities:}\\[6pt]
+  \textbf{A Safety-Constrained, Uncertainty-Aware and Personalized}\\[6pt]
+  \textbf{Health Monitoring Framework}\\[12pt]
+  \large\textit{Adaptive Health Intelligence System (Amaha)}
+}
+\author{%
+  [Author Names Withheld for Review]\\[4pt]
+  \small Department of Computer Science / Biomedical Engineering\\
+  \small [Institution Name]\\[4pt]
+  \small \texttt{[correspondence@institution.edu]}
+}
+\date{\small Manuscript prepared \today}
+
+% ============================================================
+\begin{document}
+
+\maketitle
+\thispagestyle{fancy}
+
+% ---------- Abstract ----------
+\input{sections/01_abstract}
+
+% ---------- Body Sections ----------
+\tableofcontents
+\clearpage
+
+\input{sections/02_introduction}
+\input{sections/03_background}
+\input{sections/04_literature_review}
+\input{sections/05_research_gap}
+\input{sections/06_system_architecture}
+\input{sections/07_methodology}
+\input{sections/08_mathematical_formulation}
+\input{sections/09_algorithms}
+\input{sections/10_experimental_setup}
+\input{sections/11_results}
+\input{sections/12_discussion}
+\input{sections/13_limitations}
+\input{sections/14_ethics}
+\input{sections/15_conclusion}
+
+% ---------- References ----------
+\clearpage
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
